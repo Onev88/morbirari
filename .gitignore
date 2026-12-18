@@ -34,3 +34,10 @@ out/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Workspace BlockTics (estándar: secretos, respaldos y JARs compilados no se versionan)
+docker/.env
+docker/secrets/
+docker/backups/
+deploy/extensions/*.jar
+deploy/plugins/**/*.jar

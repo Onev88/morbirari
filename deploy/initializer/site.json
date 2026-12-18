@@ -1,0 +1,32 @@
+{
+  "code": "morbi-rari",
+  "name": "Morbi Rari",
+  "domain": "morbirari.local",
+  "description": "Obra de referencia abierta sobre enfermedades raras (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).",
+  "locale": "es-CO",
+  "isDefault": true,
+  "homePageSlug": "inicio",
+  "theme": {
+    "preset": "editorial-teal",
+    "primaryColor": "#1a5f7a",
+    "primaryDark": "#104281",
+    "primarySoft": "#e8f1f5",
+    "accentColor": "#2a78d6",
+    "surfaceColor": "#fbfbfa",
+    "textColor": "#1a1a1a",
+    "bgType": "solid",
+    "headingFont": "Plus Jakarta Sans",
+    "bodyFont": "Inter",
+    "headerLayout": "split-cta",
+    "headerStyle": "solid",
+    "headerSticky": true,
+    "headerCtaLabel": "Buscador EN / Multi-idioma",
+    "headerCtaUrl": "/mr/en",
+    "containerWidth": "wide",
+    "sectionSpacing": "compact",
+    "cardStyle": "flat",
+    "borderRadius": "lg",
+    "footerLayout": "minimal",
+    "footerTone": "light"
+  }
+}

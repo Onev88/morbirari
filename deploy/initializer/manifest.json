@@ -1,0 +1,18 @@
+{
+  "blueprintId": "morbi-rari-site",
+  "siteName": "Morbi Rari",
+  "organizationName": "Morbi Rari",
+  "domain": "morbirari.local",
+  "description": "Portal SSR multi-idioma SEO-first de enfermedades raras sobre BlockTics",
+  "locale": "es-CO",
+  "timezone": "America/Bogota",
+  "loadDemoData": false,
+  "apps": [
+    "cms",
+    "morbirari"
+  ],
+  "attributes": {
+    "sector": "salud-referencia",
+    "brandName": "Morbi Rari"
+  }
+}

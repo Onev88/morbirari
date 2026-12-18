@@ -1,0 +1,126 @@
+[
+  {
+    "slug": "inicio",
+    "title": "Inicio",
+    "description": "Buscador y catálogo de referencia sobre enfermedades raras (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).",
+    "isPublic": true,
+    "orderIndex": 1,
+    "sections": [
+      {
+        "id": "sec-morbirari-explorer",
+        "name": "Explorador Morbi Rari",
+        "width": "full",
+        "contentWidth": "wide",
+        "columns": "100",
+        "paddingY": "sm",
+        "cardChrome": "transparent",
+        "slots": [
+          [
+            {
+              "type": "widget",
+              "widgetCode": "morbirari-explorer",
+              "title": "Morbi Rari — Buscador de Enfermedades Raras",
+              "category": "Referencia Médica",
+              "config": {
+                "lang": "es",
+                "showRecentUpdates": true,
+                "showPhenotypeFilter": true
+              }
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "organizaciones",
+    "title": "Fundaciones y Organizaciones",
+    "description": "Directorio de fundaciones y asociaciones de pacientes (GARD / NIH) con registros y directorios de especialistas.",
+    "isPublic": true,
+    "orderIndex": 2,
+    "sections": [
+      {
+        "id": "sec-morbirari-orgs",
+        "name": "Fundaciones y Organizaciones",
+        "width": "full",
+        "contentWidth": "wide",
+        "columns": "100",
+        "paddingY": "md",
+        "cardChrome": "transparent",
+        "slots": [
+          [
+            {
+              "type": "widget",
+              "widgetCode": "morbirari-organizations",
+              "title": "Fundaciones y Organizaciones (GARD)",
+              "category": "Referencia Médica",
+              "config": {}
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "fuentes",
+    "title": "Fuentes y Licencias",
+    "description": "Fuentes científicas abiertas, licencias SPDX y registro de frescura de ingestas ETL.",
+    "isPublic": true,
+    "orderIndex": 3,
+    "sections": [
+      {
+        "id": "sec-morbirari-sources",
+        "name": "Fuentes y Frescura",
+        "width": "full",
+        "contentWidth": "wide",
+        "columns": "100",
+        "paddingY": "md",
+        "cardChrome": "transparent",
+        "slots": [
+          [
+            {
+              "type": "widget",
+              "widgetCode": "morbirari-sources",
+              "title": "Fuentes Científicas y Licencias",
+              "category": "Referencia Médica",
+              "config": {
+                "limit": 25
+              }
+            }
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "aviso-medico",
+    "title": "Aviso Médico",
+    "description": "Naturaleza informativa de Morbi Rari, límites regulatorios y política de no diagnóstico.",
+    "isPublic": true,
+    "orderIndex": 3,
+    "sections": [
+      {
+        "id": "sec-morbirari-disclaimer",
+        "name": "Aviso Médico y Alcance",
+        "width": "full",
+        "contentWidth": "narrow",
+        "columns": "100",
+        "paddingY": "md",
+        "cardChrome": "transparent",
+        "slots": [
+          [
+            {
+              "type": "widget",
+              "widgetCode": "morbirari-disclaimer",
+              "title": "Aviso Médico y Alcance Regulatorio",
+              "category": "Referencia Médica",
+              "config": {
+                "lang": "es"
+              }
+            }
+          ]
+        ]
+      }
+    ]
+  }
+]

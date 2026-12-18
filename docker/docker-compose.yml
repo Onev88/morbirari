@@ -1,0 +1,105 @@
+﻿name: morbi-rari-blocktics
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: morbirari-core-postgres
+    environment:
+      POSTGRES_DB: morbirari_core
+      POSTGRES_USER: blocktics
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
+    ports:
+      - "${PG_PORT:-5436}:5432"
+    volumes:
+      - morbirari_core_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U blocktics -d morbirari_core"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:8-alpine
+    container_name: morbirari-core-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - morbirari_core_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.11
+    container_name: morbirari-blocktics-meilisearch
+    environment:
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?define MEILI_MASTER_KEY en docker/.env}
+      MEILI_ENV: development
+    ports:
+      - "${MEILI_PORT:-7700}:7700"
+    volumes:
+      - morbirari_meilidata:/meili_data
+    healthcheck:
+      test: ["CMD", "meilisearch", "--help"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  app:
+    image: blocktics/core:1.0.0
+    container_name: morbirari-app
+    ports:
+      - "${APP_PORT:-8088}:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/morbirari_core
+      SPRING_DATASOURCE_USERNAME: blocktics
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+      BLOCKTICS_BOOTSTRAP_SEED_DEV_DATA: "false"
+      BLOCKTICS_INITIALIZER_HEADLESS: "true"
+      BLOCKTICS_INITIALIZER_DIR: /app/initializer
+      BLOCKTICS_INITIALIZER_DOMAIN: morbirari.local
+      BLOCKTICS_INITIALIZER_ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      BLOCKTICS_INITIALIZER_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@morbirari.local}
+      BLOCKTICS_INITIALIZER_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?define ADMIN_PASSWORD en docker/.env}
+      BLOCKTICS_MEDIA_STORAGE: disk
+      BLOCKTICS_MEDIA_DIR: /app/media
+      BLOCKTICS_FEATURE_CMS_ENABLED: "true"
+      BLOCKTICS_FEATURE_WORKFLOWS_ENABLED: "false"
+      # Base de datos morbirari migrada al nuevo contenedor Postgres + Meilisearch integrado
+      BLOCKTICS_MORBIRARI_SCHEMA: public
+      BLOCKTICS_MORBIRARI_DATASOURCE_URL: jdbc:postgresql://postgres:5432/morbirari
+      BLOCKTICS_MORBIRARI_DATASOURCE_USERNAME: blocktics
+      BLOCKTICS_MORBIRARI_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
+      BLOCKTICS_MORBIRARI_MEILI_ENABLED: "true"
+      BLOCKTICS_MORBIRARI_MEILI_URL: http://meilisearch:7700
+      BLOCKTICS_MORBIRARI_MEILI_API_KEY: ${MEILI_MASTER_KEY:?define MEILI_MASTER_KEY en docker/.env}
+    volumes:
+      - ../deploy/extensions:/app/extensions:ro
+      - ../deploy/initializer:/app/initializer:ro
+      - morbirari_media_data:/app/media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 35s
+
+volumes:
+  morbirari_core_pgdata:
+  morbirari_core_redisdata:
+  morbirari_media_data:
+  morbirari_meilidata:
+    external: true
+    name: morbirari_meilidata
+
