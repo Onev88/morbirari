@@ -53,6 +53,7 @@ services:
       - "${APP_PORT:-8088}:8081"
     environment:
       SPRING_PROFILES_ACTIVE: dev
+      SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-BT_SID_MORBIRARI}
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/morbirari_core
       SPRING_DATASOURCE_USERNAME: blocktics
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
