@@ -1,0 +1,14 @@
+<div class="bg-white rounded-xl border border-gray-200 p-5 shadow-xs">
+    <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-semibold text-gray-900">Morbi Rari</h3>
+        <span th:if="${meiliHealthy}" class="text-xs font-semibold text-emerald-600">Meilisearch UP</span>
+        <span th:unless="${meiliHealthy}" class="text-xs font-semibold text-amber-600">Fallback pg_trgm</span>
+    </div>
+    <div class="text-xs text-gray-600 mb-2">
+        <strong th:text="${stats.activeDiseases}">0</strong> enfermedades activas ·
+        <strong th:text="${stats.totalIngestRuns}">0</strong> ingestas
+    </div>
+    <a th:href="@{/admin/morbirari}" class="inline-block text-xs font-semibold text-indigo-600 hover:underline">
+        Abrir monitor de ingestas →
+    </a>
+</div>

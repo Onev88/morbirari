@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html th:lang="${lang}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${msg['app.title']}">Morbi Rari</title>
+    <meta name="description" th:content="${msg['app.subtitle']}"/>
+    <link rel="canonical" th:href="${canonicalUrl}"/>
+    <link th:each="loc : ${locales}" rel="alternate" th:hreflang="${loc}" th:href="${baseUrl + '/mr/' + loc}"/>
+    <style>
+        :root { --bg:#fbfbfa; --surface:#ffffff; --border:#e3e3e0; --text:#1a1a1a; --muted:#5f6368; --brand:#1a5f7a; --brand-soft:#e8f1f5; --teal:#104281; }
+        @media (prefers-color-scheme: dark) {
+            :root { --bg:#16171a; --surface:#1e2024; --border:#32353b; --text:#e8e8e6; --muted:#a0a4ab; --brand:#7fc3dd; --brand-soft:#1c2a31; --teal:#6da7ec; }
+        }
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
+        .disclaimer { background: #fef3c7; color: #78350f; border-bottom: 1px solid #fde68a; padding: 0.65rem 1.25rem; font-size: 0.84rem; text-align: center; }
+        header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .langs a { text-decoration: none; padding: 0.25rem 0.55rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+        .langs a.active { background: var(--brand); color: #fff; }
+        main { max-width: 1020px; margin: 2rem auto; padding: 0 1.25rem 3rem; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
+        .search-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+        input[type=search], input[type=text] { flex: 1; min-width: 220px; padding: 0.7rem 0.95rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: var(--bg); color: var(--text); }
+        button { padding: 0.7rem 1.25rem; background: var(--brand); color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1.25rem; }
+        .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.9rem 1rem; }
+        .stat .num { font-size: 1.5rem; font-weight: 800; color: var(--brand); }
+        .stat .lbl { font-size: 0.78rem; color: var(--muted); }
+        .warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem; }
+        .hit { padding: 0.95rem 0; border-bottom: 1px solid var(--border); }
+        .hit:last-child { border-bottom: 0; }
+        .hit a { color: var(--brand); font-weight: 700; text-decoration: none; font-size: 1.05rem; }
+        .hit a:hover { text-decoration: underline; }
+        .badge { display: inline-block; font-family: monospace; font-size: 0.75rem; background: var(--brand-soft); color: var(--brand); padding: 0.12rem 0.45rem; border-radius: 4px; margin-left: 0.4rem; }
+        .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.25rem; }
+        .update-item { padding: 0.7rem 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }
+        .update-item:last-child { border-bottom: 0; }
+    </style>
+</head>
+<body>
+<div class="disclaimer" role="note" th:text="${msg['disclaimer.text']}">Aviso médico</div>
+<header>
+    <div>
+        <strong style="font-size:1.2rem;" th:text="${msg['app.title']}">Morbi Rari</strong>
+        <div style="font-size:0.85rem;color:var(--muted);" th:text="${msg['app.subtitle']}"></div>
+    </div>
+    <nav class="langs" aria-label="Idiomas">
+        <a th:each="loc : ${locales}"
+           th:href="@{'/mr/' + ${loc}}"
+           th:text="${loc}"
+           th:classappend="${loc == lang} ? 'active' : ''">es</a>
+    </nav>
+</header>
+
+<main>
+    <section class="stats" th:if="${stats != null}">
+        <div class="stat">
+            <div class="num" th:text="${stats.activeDiseases}">0</div>
+            <div class="lbl">Enfermedades activas</div>
+        </div>
+        <div class="stat">
+            <div class="num" th:text="${stats.totalSources}">0</div>
+            <div class="lbl">Fuentes científicas</div>
+        </div>
+        <div class="stat">
+            <div class="num" th:text="${stats.totalIngestRuns}">0</div>
+            <div class="lbl">Ingestas verificadas</div>
+        </div>
+    </section>
+
+    <section class="card">
+        <form th:action="@{'/mr/' + ${lang}}" method="get" class="search-row">
+            <input type="search" name="q" th:value="${query}" th:placeholder="${msg['search.placeholder']}"/>
+            <button type="submit" th:text="${msg['search.button']}">Buscar</button>
+        </form>
+    </section>
+
+    <section th:if="${results != null}">
+        <div th:if="${results.degraded}" class="warn" th:text="${msg['search.degraded']}"></div>
+        <div class="card">
+            <div style="font-size:0.82rem;color:var(--muted);margin-bottom:0.75rem;"
+                 th:text="${results.hits.size()} + ' resultado(s) · motor: ' + ${results.engine}"></div>
+            <div th:if="${results.hits.isEmpty()}" style="color:var(--muted);font-size:0.9rem;" th:text="${msg['search.empty']}">Sin resultados</div>
+            <article th:each="hit : ${results.hits}" class="hit">
+                <div>
+                    <a th:href="@{'/mr/' + ${lang} + '/d/' + ${hit.slug}}" th:text="${hit.preferredLabel}">Enfermedad</a>
+                    <span class="badge" th:text="'ORPHA:' + ${hit.orphaCode}">ORPHA:000</span>
+                </div>
+                <p th:if="${hit.definition != null}" style="margin:0.35rem 0 0;font-size:0.88rem;color:var(--muted);"
+                   th:text="${#strings.abbreviate(hit.definition, 220)}"></p>
+            </article>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2 style="font-size:1rem;margin:0 0 0.25rem;" th:text="${msg['phenotype.heading']}">Filtro HPO</h2>
+        <p style="font-size:0.82rem;color:var(--muted);margin:0 0 0.75rem;" th:text="${msg['phenotype.note']}"></p>
+        <form th:action="@{'/mr/' + ${lang}}" method="get" class="search-row">
+            <input type="text" name="hpo" th:value="${hpo}" placeholder="HP:0001250, HP:0001263"/>
+            <button type="submit" style="background:var(--teal);" th:text="${msg['search.button']}">Filtrar</button>
+        </form>
+    </section>
+
+    <section class="two-col" th:if="${results == null and recentUpdates != null}">
+        <div class="card" th:if="${!recentUpdates.trials.isEmpty()}">
+            <h2 style="font-size:1rem;margin:0 0 0.75rem;">Ensayos clínicos recientes</h2>
+            <div th:each="tr : ${recentUpdates.trials}" class="update-item">
+                <div>
+                    <a th:href="@{'/mr/' + ${lang} + '/d/' + ${tr.diseaseSlug}}" style="color:var(--brand);font-weight:600;text-decoration:none;"
+                       th:text="${tr.diseaseLabel}">Enfermedad</a>
+                    <span class="badge" th:text="${tr.nctId}">NCT</span>
+                </div>
+                <div style="color:var(--muted);margin-top:0.2rem;" th:text="${#strings.abbreviate(tr.trialTitle, 110)}"></div>
+                <div style="font-size:0.75rem;color:var(--muted);margin-top:0.15rem;" th:text="${tr.trialStatus} + (${tr.lastUpdate != null ? ' · ' + tr.lastUpdate : ''})"></div>
+            </div>
+        </div>
+
+        <div class="card" th:if="${!recentUpdates.drugs.isEmpty()}">
+            <h2 style="font-size:1rem;margin:0 0 0.75rem;">Designaciones de fármacos huérfanos</h2>
+            <div th:each="dr : ${recentUpdates.drugs}" class="update-item">
+                <div>
+                    <a th:href="@{'/mr/' + ${lang} + '/d/' + ${dr.diseaseSlug}}" style="color:var(--brand);font-weight:600;text-decoration:none;"
+                       th:text="${dr.diseaseLabel}">Enfermedad</a>
+                    <span class="badge" th:text="${dr.agency}">EMA</span>
+                </div>
+                <div style="margin-top:0.2rem;font-weight:500;" th:text="${dr.medicineName != null ? dr.medicineName : dr.activeSubstance}"></div>
+                <div style="font-size:0.75rem;color:var(--muted);" th:text="${dr.designationDate}"></div>
+            </div>
+        </div>
+    </section>
+</main>
+</body>
+</html>

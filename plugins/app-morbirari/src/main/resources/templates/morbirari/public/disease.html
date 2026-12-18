@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html th:lang="${lang}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${disease.preferredLabel} + ' (ORPHA:' + ${disease.orphaCode} + ') — Morbi Rari'">Ficha — Morbi Rari</title>
+    <link rel="canonical" th:href="${canonicalUrl}"/>
+    <link th:each="loc : ${locales}" rel="alternate" th:hreflang="${loc}" th:href="${baseUrl + '/mr/' + loc + '/d/' + disease.slug}"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/morbirari/topojson-client.min.js"></script>
+    <style>
+        :root { --bg:#fbfbfa; --surface:#ffffff; --border:#e3e3e0; --text:#1a1a1a; --muted:#5f6368; --brand:#1a5f7a; --brand-soft:#e8f1f5; --ok:#059669; --ok-soft:#ecfdf5; --warn-bg:#fff8e6; --warn-border:#e6d5a8; }
+        @media (prefers-color-scheme: dark) {
+            :root { --bg:#16171a; --surface:#1e2024; --border:#32353b; --text:#e8e8e6; --muted:#a0a4ab; --brand:#7fc3dd; --brand-soft:#1c2a31; --ok:#34d399; --ok-soft:#064e3b; --warn-bg:#2a2519; --warn-border:#4a412a; }
+        }
+        * { box-sizing: border-box; }
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+        .disclaimer { background: var(--warn-bg); color: #6b4e16; border-bottom: 1px solid var(--warn-border); padding: 0.6rem 1.25rem; font-size: 0.83rem; text-align: center; }
+        .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; }
+        .topbar a.back { color: var(--brand); text-decoration: none; font-weight: 600; font-size: 0.9rem; }
+        .layout { max-width: 1200px; margin: 1.5rem auto 3rem; padding: 0 1.25rem; display: grid; grid-template-columns: 245px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+        @media (max-width: 880px) { .layout { grid-template-columns: 1fr; } .sidebar { position: static !important; } }
+        .sidebar { position: sticky; top: 1rem; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.85rem; }
+        .sidebar .nav-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; padding: 0.25rem 0.55rem 0.5rem; }
+        .tab-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 0.5rem 0.65rem; border: 0; background: transparent; color: var(--muted); font-size: 0.88rem; font-weight: 500; border-radius: 8px; cursor: pointer; text-decoration: none; text-align: left; margin-bottom: 0.15rem; }
+        .tab-btn:hover { background: var(--brand-soft); color: var(--brand); }
+        .tab-btn.active { background: var(--brand); color: #fff; font-weight: 600; }
+        .tab-btn .cnt { font-family: monospace; font-size: 0.74rem; padding: 0.08rem 0.4rem; border-radius: 999px; background: rgba(0,0,0,0.08); }
+        .tab-btn.active .cnt { background: rgba(255,255,255,0.22); color: #fff; }
+        .hero { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.35rem 1.5rem; margin-bottom: 1.15rem; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.85rem; margin-top: 1rem; }
+        .kpi { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.8rem 0.95rem; }
+        .kpi .k-lbl { font-size: 0.72rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+        .kpi .k-val { font-size: 1rem; font-weight: 700; margin-top: 0.2rem; color: var(--text); }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.35rem 1.5rem; margin-bottom: 1.15rem; }
+        .badge { display: inline-block; font-family: monospace; font-size: 0.76rem; background: var(--brand-soft); color: var(--brand); padding: 0.14rem 0.5rem; border-radius: 6px; text-decoration: none; }
+        .badge-ok { background: var(--ok-soft); color: var(--ok); }
+        .badge-muted { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+        .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+        .bar-track { background: var(--border); height: 8px; border-radius: 999px; overflow: hidden; margin-top: 0.25rem; }
+        .bar-fill { background: var(--brand); height: 100%; border-radius: 999px; }
+        .row-list > div { padding: 0.8rem 0; border-bottom: 1px solid var(--border); }
+        .row-list > div:last-child { border-bottom: 0; }
+        table.clean { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+        table.clean th { text-align: left; font-size: 0.75rem; text-transform: uppercase; color: var(--muted); padding: 0.55rem 0.65rem; border-bottom: 2px solid var(--border); }
+        table.clean td { padding: 0.65rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .notice { background: var(--warn-bg); border: 1px solid var(--warn-border); color: #6b4e16; border-radius: 8px; padding: 0.65rem 0.9rem; font-size: 0.83rem; margin-bottom: 1rem; }
+        /* Progressive enhancement tabs: sin JS se ven todas las secciones (Regla #20 SEO) */
+        body[data-tabs-ready="true"] .tab-panel { display: none; }
+        body[data-tabs-ready="true"] .tab-panel.active { display: block; }
+    </style>
+</head>
+<body>
+<div class="disclaimer" role="note" th:text="${msg['disclaimer.text']}">Aviso médico</div>
+<div class="topbar">
+    <a class="back" th:href="@{'/p/morbi-rari/inicio'}" th:text="'← ' + ${msg['disease.back']}">← Volver al buscador</a>
+    <div class="chips">
+        <a th:each="loc : ${locales}" th:href="@{'/mr/' + ${loc} + '/d/' + ${disease.slug}}"
+           th:text="${loc}" class="badge"
+           th:style="${loc == lang} ? 'background:var(--brand);color:#fff;text-transform:uppercase;' : 'text-transform:uppercase;'">es</a>
+    </div>
+</div>
+
+<div class="layout">
+    <!-- Navegación lateral estilo Dashboard (1 sección enfocada a la vez) -->
+    <aside class="sidebar" aria-label="Paneles de la ficha">
+        <div class="nav-title">Dashboard de la enfermedad</div>
+        <a href="#resumen" class="tab-btn active" data-tab="resumen"><span>Resumen</span></a>
+        <a href="#geografia" class="tab-btn" data-tab="geografia" th:if="${!disease.geography.isEmpty()}">
+            <span>Prevalencia y Mapa</span>
+            <span class="cnt" th:text="${disease.geography[0].rows.size()}">0</span>
+        </a>
+        <a href="#investigacion" class="tab-btn" data-tab="investigacion"
+           th:if="${!disease.trials.isEmpty() or !disease.organizations.isEmpty()}">
+            <span>Institutos y Ayuda</span>
+            <span class="cnt" th:text="${researchInstitutes.size() + disease.organizations.size()}">0</span>
+        </a>
+        <a href="#signos" class="tab-btn" data-tab="signos" th:if="${!disease.phenotypes.isEmpty()}">
+            <span>Signos Clínicos</span>
+            <span class="cnt" th:text="${disease.phenotypes.size()}">0</span>
+        </a>
+        <a href="#genes" class="tab-btn" data-tab="genes" th:if="${!disease.genes.isEmpty() or !disease.subtypeGenes.isEmpty()}">
+            <span>Genes</span>
+            <span class="cnt" th:text="${!disease.genes.isEmpty() ? disease.genes.size() : disease.subtypeGenes.size()}">0</span>
+        </a>
+        <a href="#farmacos" class="tab-btn" data-tab="farmacos" th:if="${!disease.drugs.isEmpty()}">
+            <span>Fármacos Huérfanos</span>
+            <span class="cnt" th:text="${disease.drugs.size()}">0</span>
+        </a>
+        <a href="#clasificacion" class="tab-btn" data-tab="clasificacion"
+           th:if="${!disease.classifications.isEmpty() or !disease.xrefs.isEmpty()}">
+            <span>Clasificación y Fuentes</span>
+        </a>
+    </aside>
+
+    <main>
+        <!-- Encabezado persistente de la enfermedad -->
+        <header class="hero">
+            <div class="chips" style="margin-bottom:0.5rem;">
+                <span class="badge" th:text="'ORPHA:' + ${disease.orphaCode}">ORPHA:000</span>
+                <span th:if="${disease.diseaseType}" class="badge badge-muted" th:text="${disease.diseaseType}"></span>
+                <span th:if="${disease.japanDesignation}" class="badge badge-muted" th:text="'Nanbyo: ' + ${disease.japanDesignation}"></span>
+            </div>
+            <h1 style="margin:0.25rem 0 0.35rem;font-size:1.85rem;" th:text="${disease.preferredLabel}">Enfermedad</h1>
+            <div th:if="${!disease.synonyms.isEmpty()}" style="font-size:0.86rem;color:var(--muted);">
+                <strong th:text="${msg['disease.synonyms']} + ': '">Sinónimos: </strong>
+                <span th:text="${#strings.listJoin(disease.synonyms, ' · ')}"></span>
+            </div>
+
+            <!-- KPIs rápidos del Dashboard -->
+            <div class="kpi-grid">
+                <div class="kpi">
+                    <div class="k-lbl" th:text="${msg['disease.prevalence']}">Prevalencia</div>
+                    <div class="k-val" th:text="${disease.keyFacts.prevalenceClass != null ? disease.keyFacts.prevalenceClass : 'Sin dato'}"></div>
+                    <div th:if="${disease.keyFacts.prevalenceArea}" style="font-size:0.75rem;color:var(--muted);" th:text="${disease.keyFacts.prevalenceArea}"></div>
+                </div>
+                <div class="kpi">
+                    <div class="k-lbl" th:text="${msg['disease.inheritance']}">Herencia</div>
+                    <div class="k-val" th:text="${!disease.keyFacts.inheritance.isEmpty() ? #strings.listJoin(disease.keyFacts.inheritance, ', ') : '—'}"></div>
+                </div>
+                <div class="kpi">
+                    <div class="k-lbl">Institutos investigando</div>
+                    <div class="k-val" th:text="${researchInstitutes.size()} + ' centro(s)'">0</div>
+                    <div style="font-size:0.75rem;color:var(--muted);" th:text="${recruitingCount} + ' ensayo(s) reclutando'"></div>
+                </div>
+                <div class="kpi">
+                    <div class="k-lbl">Fundaciones (GARD)</div>
+                    <div class="k-val" th:text="${disease.organizations.size()} + ' organización(es)'">0</div>
+                    <div th:if="${disease.keyFacts.ageOfOnset != null and !disease.keyFacts.ageOfOnset.isEmpty()}" style="font-size:0.75rem;color:var(--muted);"
+                         th:text="'Inicio: ' + ${disease.keyFacts.ageOfOnset[0]}"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- PANEL 1: RESUMEN -->
+        <section id="resumen" class="tab-panel active">
+            <div class="card" th:if="${disease.sanitizedDefinition != null}">
+                <h2 style="font-size:1.1rem;margin-top:0;" th:text="${msg['disease.definition']}">Definición</h2>
+                <p style="margin-bottom:0;" th:utext="${disease.sanitizedDefinition}"></p>
+            </div>
+
+            <!-- Vista previa directa de Institutos Investigando + Fundaciones -->
+            <div class="card" th:if="${!researchInstitutes.isEmpty()}">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.6rem;">
+                    <h2 style="font-size:1.05rem;margin:0;">Institutos y hospitales que investigan esta enfermedad</h2>
+                    <a href="#investigacion" class="badge" data-jump="investigacion" th:text="'Ver los ' + ${researchInstitutes.size()} + ' centros y ensayos →'">Ver todos →</a>
+                </div>
+                <div class="row-list">
+                    <div th:each="inst, st : ${researchInstitutes}" th:if="${st.index < 5}" style="padding:0.55rem 0;">
+                        <div style="display:flex;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;">
+                            <strong style="font-size:0.9rem;" th:text="${inst['facility']}">Instituto</strong>
+                            <span th:if="${inst['recruiting']}" class="badge badge-ok">Reclutando</span>
+                        </div>
+                        <div style="font-size:0.8rem;color:var(--muted);"
+                             th:text="${(inst['city'] != '' ? inst['city'] + ', ' : '') + inst['country'] + ' · ' + inst['nctId']}"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" th:if="${!disease.recentActivity.isEmpty()}">
+                <h2 style="font-size:1.05rem;margin-top:0;">Actividad investigadora reciente</h2>
+                <div class="row-list">
+                    <div th:each="act, st : ${disease.recentActivity}" th:if="${st.index < 5}">
+                        <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+                            <div>
+                                <span class="badge" th:text="${act.kind == 'trial' ? 'Ensayo' : 'Designación'}"></span>
+                                <a th:if="${act.url != null}" th:href="${act.url}" target="_blank" rel="noopener noreferrer"
+                                   style="font-weight:600;color:var(--text);text-decoration:none;margin-left:0.4rem;" th:text="${act.title}"></a>
+                                <span th:if="${act.url == null}" style="font-weight:600;margin-left:0.4rem;" th:text="${act.title}"></span>
+                            </div>
+                            <time style="font-family:monospace;font-size:0.8rem;color:var(--muted);" th:text="${act.date}"></time>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL 2: PREVALENCIA Y MAPA -->
+        <section id="geografia" class="tab-panel" th:if="${!disease.geography.isEmpty()}">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-top:0;">Mapa de prevalencia por país o región</h2>
+                <div style="display:flex;align-items:center;gap:0.6rem;font-size:0.78rem;color:var(--muted);margin-bottom:0.75rem;">
+                    <span>Menor</span>
+                    <span style="display:inline-block;width:130px;height:10px;border-radius:999px;background:linear-gradient(90deg,#cde2fb,#9ec5f4,#6da7ec,#3987e5,#2a78d6,#1c5cab,#104281);"></span>
+                    <span>Mayor</span>
+                </div>
+                <div id="mr-prevalence-map" style="width:100%;height:380px;border-radius:10px;border:1px solid var(--border);margin-bottom:1.25rem;background:#e8f1f5;"></div>
+                <div th:each="grp, gStat : ${disease.geography}" style="margin-bottom:1.25rem;">
+                    <h3 style="font-size:0.92rem;color:var(--muted);margin:0 0 0.5rem;" th:text="${grp.type}"></h3>
+                    <div th:each="row : ${grp.rows}" class="mr-geo-row"
+                         th:attr="data-primary=${gStat.first},data-area=${row.area},data-val=${row.value},data-class=${row.prevalenceClass},data-pct=${row.barPercent}"
+                         style="margin-bottom:0.55rem;font-size:0.86rem;">
+                        <div style="display:flex;justify-content:space-between;">
+                            <span th:text="${row.area}"></span>
+                            <span style="font-family:monospace;color:var(--muted);" th:text="${row.prevalenceClass != null ? row.prevalenceClass : row.value}"></span>
+                        </div>
+                        <div class="bar-track"><div class="bar-fill" th:style="'width:' + ${row.barPercent} + '%'"></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL 3: INSTITUTOS INVESTIGADORES, ENSAYOS Y FUNDACIONES GARD (UNIFICADO) -->
+        <section id="investigacion" class="tab-panel" th:if="${!disease.trials.isEmpty() or !disease.organizations.isEmpty()}">
+            <!-- Fundaciones y Asociaciones de Pacientes (GARD) vinculadas a esta enfermedad -->
+            <div class="card" th:if="${!disease.organizations.isEmpty()}">
+                <h2 style="font-size:1.15rem;margin-top:0;">Fundaciones y Asociaciones de Apoyo (GARD)</h2>
+                <p style="font-size:0.83rem;color:var(--muted);margin-top:-0.25rem;">
+                    Organizaciones que ofrecen orientación, redes de pacientes y directorios de especialistas para esta enfermedad.
+                </p>
+                <div class="row-list">
+                    <div th:each="org : ${disease.organizations}">
+                        <div style="font-weight:700;font-size:0.95rem;" th:text="${org.name} + (${org.country != null ? ' (' + org.country + ')' : ''})"></div>
+                        <div class="chips" style="margin-top:0.35rem;">
+                            <a th:if="${org.website}" th:href="${org.website}" target="_blank" rel="noopener noreferrer" class="badge">Sitio web ↗</a>
+                            <a th:if="${org.expertDirectoryUrl}" th:href="${org.expertDirectoryUrl}" target="_blank" rel="noopener noreferrer" class="badge">Directorio de especialistas ↗</a>
+                            <a th:if="${org.patientRegistryUrl}" th:href="${org.patientRegistryUrl}" target="_blank" rel="noopener noreferrer" class="badge">Registro de pacientes ↗</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Institutos y Centros Investigadores + Ensayos Clínicos -->
+            <div class="card" th:if="${!disease.trials.isEmpty()}">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.75rem;">
+                    <h2 style="font-size:1.15rem;margin:0;">Institutos investigadores y ensayos clínicos</h2>
+                    <label th:if="${trialCountries != null and trialCountries.size() > 1}" style="font-size:0.82rem;color:var(--muted);display:flex;align-items:center;gap:0.4rem;">
+                        <span>País:</span>
+                        <select id="mr-trial-country-filter" style="padding:0.35rem 0.65rem;border:1px solid var(--border);border-radius:6px;background:var(--bg);color:var(--text);font-size:0.84rem;">
+                            <option value="">Todos los países</option>
+                            <option th:each="c : ${trialCountries}" th:value="${c}" th:text="${c}"></option>
+                        </select>
+                    </label>
+                </div>
+                <div class="notice">
+                    Un ensayo clínico es investigación con criterios de inclusión; un instituto que investiga no equivale automáticamente a un centro de atención médica habitual.
+                </div>
+
+                <!-- Tabla directa de institutos/centros -->
+                <div th:if="${!researchInstitutes.isEmpty()}" style="margin-bottom:1.25rem;overflow-x:auto;">
+                    <h3 style="font-size:0.95rem;margin:0 0 0.5rem;">Institutos y hospitales registrados (<span th:text="${researchInstitutes.size()}">0</span>)</h3>
+                    <table class="clean" id="mr-institutes-table">
+                        <thead>
+                            <tr><th>Instituto / Hospital</th><th>Ubicación</th><th>Ensayo</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="inst : ${researchInstitutes}" class="mr-inst-row" th:attr="data-country=${inst['country']}">
+                                <td style="font-weight:600;" th:text="${inst['facility']}"></td>
+                                <td style="color:var(--muted);" th:text="${(inst['city'] != '' ? inst['city'] + ', ' : '') + inst['country']}"></td>
+                                <td>
+                                    <a th:href="'https://clinicaltrials.gov/study/' + ${inst['nctId']}" target="_blank" rel="noopener noreferrer" class="badge" th:text="${inst['nctId']}"></a>
+                                    <span th:if="${inst['recruiting']}" class="badge badge-ok">Reclutando</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 style="font-size:0.95rem;margin:0 0 0.5rem;">Ensayos clínicos (<span th:text="${disease.trials.size()}">0</span>)</h3>
+                <div class="row-list" id="mr-trial-list">
+                    <div th:each="tr : ${disease.trials}" class="mr-trial-item" th:attr="data-countries=${#strings.listJoin(tr.countries, '|')}">
+                        <div class="chips" style="margin-bottom:0.3rem;">
+                            <a th:href="'https://clinicaltrials.gov/study/' + ${tr.nctId}" target="_blank" rel="noopener noreferrer" class="badge" th:text="${tr.nctId}">NCT</a>
+                            <span class="badge" th:classappend="${tr.status == 'RECRUITING'} ? ' badge-ok' : ' badge-muted'" th:text="${tr.status}"></span>
+                            <span th:if="${tr.phase}" class="badge badge-muted" th:text="${tr.phase}"></span>
+                        </div>
+                        <div style="font-weight:600;font-size:0.93rem;" th:text="${tr.title}"></div>
+                        <div style="font-size:0.82rem;color:var(--muted);margin-top:0.2rem;">
+                            <span th:if="${tr.leadSponsor}" th:text="'Promotor: ' + ${tr.leadSponsor}"></span>
+                            <span th:if="${!tr.countries.isEmpty()}" th:text="' · Países: ' + ${#strings.listJoin(tr.countries, ', ')}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PANEL 4: SIGNOS CLÍNICOS (HPO) -->
+        <section id="signos" class="tab-panel" th:if="${!disease.phenotypes.isEmpty()}">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-top:0;">Signos clínicos y fenotipos (HPO)</h2>
+                <table class="clean">
+                    <thead><tr><th>Signo clínico</th><th>Código HPO</th><th>Frecuencia</th></tr></thead>
+                    <tbody>
+                        <tr th:each="p : ${disease.phenotypes}">
+                            <td style="font-weight:500;" th:text="${p.label}"></td>
+                            <td style="font-family:monospace;font-size:0.82rem;color:var(--muted);" th:text="${p.hpoId}"></td>
+                            <td><span class="badge badge-muted" th:text="${p.frequencyRank != null ? 'Nivel ' + p.frequencyRank : 'Sin dato'}"></span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PANEL 5: GENES -->
+        <section id="genes" class="tab-panel" th:if="${!disease.genes.isEmpty() or !disease.subtypeGenes.isEmpty()}">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-top:0;">Genes asociados</h2>
+                <p th:if="${disease.genes.isEmpty() and !disease.subtypeGenes.isEmpty()}" style="font-size:0.85rem;color:var(--muted);">
+                    Orphanet asocia los genes a los subtipos clínicos de esta enfermedad:
+                </p>
+                <table class="clean">
+                    <thead><tr><th>Gen</th><th>Rol / Subtipo</th><th>Referencias</th></tr></thead>
+                    <tbody>
+                        <tr th:each="g : ${!disease.genes.isEmpty() ? disease.genes : disease.subtypeGenes}">
+                            <td>
+                                <strong style="font-family:monospace;" th:text="${g.symbol}"></strong>
+                                <div th:if="${g.name}" style="font-size:0.8rem;color:var(--muted);" th:text="${g.name}"></div>
+                            </td>
+                            <td>
+                                <span th:if="${g.associationType}" class="badge badge-muted" th:text="${g.associationType}"></span>
+                                <div th:if="${g.fromDiseaseSlug != null}" style="font-size:0.8rem;margin-top:0.25rem;">
+                                    Subtipo: <a th:href="@{'/mr/' + ${lang} + '/d/' + ${g.fromDiseaseSlug}}" style="color:var(--brand);" th:text="${g.fromDiseaseLabel}"></a>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="chips">
+                                    <a th:if="${g.hgncId}" th:href="'https://www.genenames.org/data/gene-symbol-report/#!/hgnc_id/HGNC:' + ${g.hgncId}" target="_blank" rel="noopener noreferrer" class="badge">HGNC</a>
+                                    <a th:if="${g.ensemblId}" th:href="'https://www.ensembl.org/Homo_sapiens/Gene/Summary?g=' + ${g.ensemblId}" target="_blank" rel="noopener noreferrer" class="badge">Ensembl</a>
+                                    <a th:if="${g.uniprotId}" th:href="'https://www.uniprot.org/uniprotkb/' + ${g.uniprotId}" target="_blank" rel="noopener noreferrer" class="badge">UniProt</a>
+                                    <a th:if="${g.omimId}" th:href="'https://omim.org/entry/' + ${g.omimId}" target="_blank" rel="noopener noreferrer" class="badge" th:text="'OMIM:' + ${g.omimId}"></a>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PANEL 6: FÁRMACOS HUÉRFANOS -->
+        <section id="farmacos" class="tab-panel" th:if="${!disease.drugs.isEmpty()}">
+            <div class="card">
+                <h2 style="font-size:1.15rem;margin-top:0;">Designaciones de medicamentos huérfanos</h2>
+                <div class="notice">
+                    Una designación huérfana indica reconocimiento regulatorio para investigación; no equivale automáticamente a autorización de comercialización.
+                </div>
+                <table class="clean">
+                    <thead><tr><th>Medicamento / Sustancia</th><th>Agencia y Estado</th><th>Fecha</th></tr></thead>
+                    <tbody>
+                        <tr th:each="dr : ${disease.drugs}">
+                            <td>
+                                <a th:if="${dr.url}" th:href="${dr.url}" target="_blank" rel="noopener noreferrer" style="font-weight:600;color:var(--brand);"
+                                   th:text="${dr.medicineName != null ? dr.medicineName : dr.activeSubstance}"></a>
+                                <span th:if="${dr.url == null}" style="font-weight:600;" th:text="${dr.medicineName != null ? dr.medicineName : dr.activeSubstance}"></span>
+                                <div th:if="${dr.activeSubstance != null and dr.medicineName != null}" style="font-size:0.8rem;color:var(--muted);" th:text="${dr.activeSubstance}"></div>
+                            </td>
+                            <td>
+                                <span class="badge" th:text="${dr.agency}">EMA</span>
+                                <span th:if="${dr.status}" class="badge badge-muted" th:text="${dr.status}"></span>
+                            </td>
+                            <td style="font-family:monospace;font-size:0.82rem;color:var(--muted);" th:text="${dr.designationDate}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- PANEL 7: CLASIFICACIÓN, REFERENCIAS Y FUENTES -->
+        <section id="clasificacion" class="tab-panel">
+            <div class="card" th:if="${!disease.classifications.isEmpty()}">
+                <h2 style="font-size:1.15rem;margin-top:0;">Clasificación Orphanet</h2>
+                <div th:each="cls : ${disease.classifications}" style="margin-bottom:1rem;">
+                    <h3 style="font-size:0.95rem;margin:0 0 0.4rem;" th:text="${cls.classificationName}"></h3>
+                    <div th:if="${!cls.parents.isEmpty()}" style="margin-bottom:0.35rem;font-size:0.85rem;">
+                        <strong>Categorías superiores:</strong>
+                        <span th:each="p, it : ${cls.parents}">
+                            <a th:href="@{'/mr/' + ${lang} + '/d/' + ${p.slug}}" style="color:var(--brand);" th:text="${p.label}"></a><span th:if="${!it.last}"> · </span>
+                        </span>
+                    </div>
+                    <div th:if="${!cls.children.isEmpty()}" style="font-size:0.85rem;">
+                        <strong>Subtipos:</strong>
+                        <span th:each="c, it : ${cls.children}">
+                            <a th:href="@{'/mr/' + ${lang} + '/d/' + ${c.slug}}" style="color:var(--brand);" th:text="${c.label}"></a><span th:if="${!it.last}"> · </span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" th:if="${!disease.xrefs.isEmpty()}">
+                <h2 style="font-size:1.1rem;margin-top:0;" th:text="${msg['disease.xrefs']}">Referencias cruzadas</h2>
+                <div class="chips">
+                    <th:block th:each="x : ${disease.xrefs}">
+                        <a th:if="${x.externalUrl != null}" th:href="${x.externalUrl}" target="_blank" rel="noopener noreferrer"
+                           class="badge" th:text="${x.sourceNs} + ':' + ${x.sourceId}"></a>
+                        <span th:if="${x.externalUrl == null}" class="badge badge-muted" th:text="${x.sourceNs} + ':' + ${x.sourceId}"></span>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 style="font-size:1.05rem;margin-top:0;" th:text="${msg['disease.provenance']}">Procedencia y frescura</h2>
+                <div th:if="${disease.attribution != null}" style="font-size:0.86rem;color:var(--muted);" th:text="${disease.attribution}"></div>
+                <div th:if="${disease.retrievedAt != null}" style="font-size:0.84rem;color:var(--muted);margin-top:0.35rem;">
+                    <span th:text="${msg['disease.retrieved']} + ': '"></span>
+                    <time th:text="${disease.retrievedAt}"></time>
+                    <span th:if="${disease.sourceVersion != null}" th:text="' · v' + ${disease.sourceVersion}"></span>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+(function () {
+  var leafletMap = null;
+
+  var COORDS = {
+    "spain":[40.4,-3.7],"espana":[40.4,-3.7],"france":[46.2,2.2],"francia":[46.2,2.2],"germany":[51.2,10.4],"alemania":[51.2,10.4],
+    "italy":[41.9,12.6],"italia":[41.9,12.6],"united kingdom":[55.4,-3.4],"reino unido":[55.4,-3.4],"united states":[39.8,-98.6],"estados unidos":[39.8,-98.6],
+    "canada":[56.1,-106.3],"japan":[36.2,138.3],"japon":[36.2,138.3],"australia":[-25.3,133.8],"brazil":[-14.2,-51.9],"brasil":[-14.2,-51.9],
+    "mexico":[23.6,-102.5],"colombia":[4.6,-74.1],"argentina":[-38.4,-63.6],"chile":[-35.7,-71.5],"peru":[-9.2,-75.0],"sweden":[60.1,18.6],"suecia":[60.1,18.6],
+    "norway":[60.5,8.5],"noruega":[60.5,8.5],"finland":[61.9,25.7],"finlandia":[61.9,25.7],"denmark":[56.3,9.5],"dinamarca":[56.3,9.5],
+    "netherlands":[52.1,5.3],"paises bajos":[52.1,5.3],"belgium":[50.5,4.5],"belgica":[50.5,4.5],"switzerland":[46.8,8.2],"suiza":[46.8,8.2],
+    "austria":[47.5,14.6],"poland":[51.9,19.1],"polonia":[51.9,19.1],"portugal":[39.4,-8.2],"ireland":[53.4,-8.2],"irlanda":[53.4,-8.2],
+    "greece":[39.1,21.8],"grecia":[39.1,21.8],"czech republic":[49.8,15.5],"republica checa":[49.8,15.5],"hungary":[47.2,19.5],"hungria":[47.2,19.5],
+    "romania":[45.9,25.0],"rumania":[45.9,25.0],"israel":[31.0,34.9],"turkey":[39.0,35.2],"turquia":[39.0,35.2],"india":[20.6,78.9],
+    "china":[35.9,104.2],"south korea":[35.9,127.8],"corea del sur":[35.9,127.8],"south africa":[-30.6,22.9],"sudafrica":[-30.6,22.9],
+    "new zealand":[-40.9,174.9],"nueva zelanda":[-40.9,174.9],"russia":[61.5,105.3],"rusia":[61.5,105.3],"taiwan":[23.7,121.0],
+    "slovakia":[48.7,19.7],"eslovaquia":[48.7,19.7],"slovenia":[46.2,14.9],"eslovenia":[46.2,14.9],"bulgaria":[42.7,25.5],"croatia":[45.1,15.2],"croacia":[45.1,15.2],
+    "serbia":[44.0,21.0],"iceland":[64.9,-19.0],"islandia":[64.9,-19.0],"estonia":[58.6,25.0],"latvia":[56.9,24.6],"letonia":[56.9,24.6],"lithuania":[55.2,23.9],"lituania":[55.2,23.9]
+  };
+  var RAMP = ["#cde2fb","#9ec5f4","#6da7ec","#3987e5","#2a78d6","#1c5cab","#104281"];
+
+  function normKey(s) {
+    return (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  }
+
+  function ensureLeafletMap() {
+    var mapEl = document.getElementById("mr-prevalence-map");
+    if (!mapEl || typeof L === "undefined") return;
+    if (leafletMap) {
+      setTimeout(function () { leafletMap.invalidateSize(); }, 100);
+      return;
+    }
+    leafletMap = L.map(mapEl, { scrollWheelZoom: false, worldCopyJump: true }).setView([25, 10], 2);
+    // OpenStreetMap estándar (uso libre ODbL)
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors", maxZoom: 7, minZoom: 1
+    }).addTo(leafletMap);
+
+    var byCountryName = {};
+    var bounds = [];
+    document.querySelectorAll(".mr-geo-row[data-primary='true']").forEach(function (el) {
+      var area = el.getAttribute("data-area") || "";
+      var key = normKey(area);
+      var pct = parseInt(el.getAttribute("data-pct") || "25", 10);
+      var idx = Math.min(RAMP.length - 1, Math.max(0, Math.floor((pct / 100) * RAMP.length)));
+      var cls = el.getAttribute("data-class") || el.getAttribute("data-val") || "";
+      byCountryName[key] = { area: area, color: RAMP[idx], cls: cls };
+      var coords = COORDS[key];
+      if (coords) {
+        var radius = Math.max(6, Math.min(18, 6 + Math.round(pct * 0.12)));
+        L.circleMarker(coords, { radius: radius, fillColor: RAMP[idx], color: "#104281", weight: 1.4, fillOpacity: 0.9 })
+          .bindPopup("<strong>" + area + "</strong><br/>Prevalencia: " + cls)
+          .addTo(leafletMap);
+        bounds.push(coords);
+      }
+    });
+
+    // Capa coroplética local (world-atlas countries-110m.json — 100% libre y funciona incluso sin tiles)
+    var ES_TO_EN = {
+      "espana":"spain","francia":"france","alemania":"germany","italia":"italy","reino unido":"united kingdom",
+      "estados unidos":"united states of america","united states":"united states of america","japon":"japan",
+      "brasil":"brazil","suecia":"sweden","noruega":"norway","finlandia":"finland","dinamarca":"denmark",
+      "paises bajos":"netherlands","belgica":"belgium","suiza":"switzerland","polonia":"poland","irlanda":"ireland",
+      "grecia":"greece","republica checa":"czechia","czech republic":"czechia","hungria":"hungary","rumania":"romania",
+      "turquia":"turkey","corea del sur":"south korea","sudafrica":"south africa","nueva zelanda":"new zealand",
+      "rusia":"russia","eslovaquia":"slovakia","eslovenia":"slovenia","croacia":"croatia","islandia":"iceland",
+      "letonia":"latvia","lituania":"lithuania"
+    };
+    var lookupEn = {};
+    Object.keys(byCountryName).forEach(function (k) {
+      lookupEn[k] = byCountryName[k];
+      if (ES_TO_EN[k]) lookupEn[ES_TO_EN[k]] = byCountryName[k];
+    });
+
+    if (typeof topojson !== "undefined") {
+      fetch("/morbirari/countries-110m.json")
+        .then(function (r) { return r.json(); })
+        .then(function (topo) {
+          var fc = topojson.feature(topo, topo.objects.countries);
+          fc.features = fc.features.filter(function (f) { return f.properties && f.properties.name !== "Antarctica"; });
+          L.geoJSON(fc, {
+            style: function (feature) {
+              var fname = normKey(feature.properties && feature.properties.name);
+              var hit = lookupEn[fname];
+              return hit
+                ? { fillColor: hit.color, weight: 1.2, color: "#104281", fillOpacity: 0.72 }
+                : { fillColor: "#ececea", weight: 0.6, color: "#cbd5e1", fillOpacity: 0.35 };
+            },
+            onEachFeature: function (feature, layer) {
+              var fname = normKey(feature.properties && feature.properties.name);
+              var hit = lookupEn[fname];
+              if (hit) {
+                layer.bindPopup("<strong>" + hit.area + "</strong><br/>Prevalencia: " + hit.cls);
+              }
+            }
+          }).addTo(leafletMap);
+        })
+        .catch(function () {});
+    }
+
+    setTimeout(function () {
+      leafletMap.invalidateSize();
+      if (bounds.length > 1) leafletMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 4 });
+    }, 150);
+  }
+
+  function activateTab(tabId) {
+    var target = document.getElementById(tabId);
+    if (!target) tabId = "resumen";
+    document.querySelectorAll(".tab-panel").forEach(function (p) {
+      p.classList.toggle("active", p.id === tabId);
+    });
+    document.querySelectorAll(".tab-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+    });
+    window.history.replaceState(null, "", "#" + tabId);
+    if (tabId === "geografia") ensureLeafletMap();
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    document.body.setAttribute("data-tabs-ready", "true");
+    var initial = window.location.hash ? window.location.hash.slice(1) : "resumen";
+    activateTab(initial);
+
+    document.querySelectorAll(".tab-btn, [data-jump]").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.preventDefault();
+        activateTab(btn.getAttribute("data-tab") || btn.getAttribute("data-jump"));
+      });
+    });
+
+    var sel = document.getElementById("mr-trial-country-filter");
+    if (sel) {
+      sel.addEventListener("change", function () {
+        var target = sel.value;
+        document.querySelectorAll("#mr-trial-list .mr-trial-item").forEach(function (el) {
+          var list = (el.getAttribute("data-countries") || "").split("|");
+          el.style.display = (!target || list.indexOf(target) !== -1) ? "" : "none";
+        });
+        document.querySelectorAll("#mr-institutes-table .mr-inst-row").forEach(function (row) {
+          row.style.display = (!target || row.getAttribute("data-country") === target) ? "" : "none";
+        });
+      });
+    }
+  });
+})();
+</script>
+</body>
+</html>

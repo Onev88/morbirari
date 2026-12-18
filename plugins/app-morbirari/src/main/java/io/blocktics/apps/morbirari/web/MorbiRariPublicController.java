@@ -1,0 +1,161 @@
+package io.blocktics.apps.morbirari.web;
+
+import io.blocktics.apps.morbirari.model.MorbiRariModels.DiseaseDetail;
+import io.blocktics.apps.morbirari.model.MorbiRariModels.SearchHit;
+import io.blocktics.apps.morbirari.model.MorbiRariModels.SearchResult;
+import io.blocktics.apps.morbirari.repository.MorbiRariRepository;
+import io.blocktics.apps.morbirari.service.MorbiRariI18nService;
+import io.blocktics.apps.morbirari.service.MorbiRariSearchService;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * Portal público SSR indexable sin JavaScript (Reglas #15, #16, #20, #21).
+ */
+@Controller
+@RequestMapping("/mr")
+public class MorbiRariPublicController {
+
+    private final MorbiRariSearchService searchService;
+    private final MorbiRariRepository repository;
+    private final MorbiRariI18nService i18n;
+
+    public MorbiRariPublicController(
+            MorbiRariSearchService searchService,
+            MorbiRariRepository repository,
+            MorbiRariI18nService i18n
+    ) {
+        this.searchService = searchService;
+        this.repository = repository;
+        this.i18n = i18n;
+    }
+
+    @GetMapping({"", "/"})
+    public String rootRedirect() {
+        return "redirect:/mr/es";
+    }
+
+    @GetMapping("/{lang}")
+    public String home(
+            @PathVariable String lang,
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String hpo,
+            HttpServletRequest request,
+            Model model
+    ) {
+        if (!i18n.isSupported(lang)) {
+            return "redirect:/mr/es";
+        }
+        String normalized = i18n.normalizeLocale(lang);
+        model.addAttribute("lang", normalized);
+        model.addAttribute("locales", i18n.supportedLocales());
+        model.addAttribute("msg", i18n.messagesFor(normalized));
+        model.addAttribute("query", q != null ? q : "");
+        model.addAttribute("hpo", hpo != null ? hpo : "");
+        model.addAttribute("stats", repository.getCatalogStats());
+        model.addAttribute("recentUpdates", repository.getHomeRecentUpdates(normalized, 5));
+        model.addAttribute("canonicalUrl", baseUrl(request) + "/mr/" + normalized);
+        model.addAttribute("baseUrl", baseUrl(request));
+
+        if (hpo != null && !hpo.isBlank()) {
+            List<String> hpoIds = Arrays.stream(hpo.split("[,\\s]+")).filter(s -> !s.isBlank()).toList();
+            List<SearchHit> hits = repository.filterByPhenotypes(hpoIds, normalized, 30);
+            model.addAttribute("results", new SearchResult(hits, false, "phenotype-boolean"));
+        } else if (q != null && !q.isBlank()) {
+            model.addAttribute("results", searchService.search(q, normalized, 25));
+        }
+
+        return "morbirari/public/index";
+    }
+
+    @GetMapping("/{lang}/d/{slug}")
+    public String diseaseDetail(
+            @PathVariable String lang,
+            @PathVariable String slug,
+            HttpServletRequest request,
+            Model model
+    ) {
+        if (!i18n.isSupported(lang)) {
+            return "redirect:/mr/es/d/" + slug;
+        }
+        String normalized = i18n.normalizeLocale(lang);
+        DiseaseDetail detail = repository.findDiseaseBySlug(slug, normalized)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Enfermedad no encontrada"));
+
+        List<String> trialCountries = detail.trials().stream()
+                .flatMap(t -> t.countries().stream())
+                .distinct()
+                .sorted()
+                .toList();
+        long recruitingCount = detail.trials().stream()
+                .filter(t -> "RECRUITING".equalsIgnoreCase(t.status()))
+                .count();
+        var researchInstitutes = detail.trials().stream()
+                .flatMap(t -> t.locations().stream()
+                        .filter(l -> l.facility() != null && !l.facility().isBlank())
+                        .map(l -> java.util.Map.of(
+                                "facility", l.facility(),
+                                "city", l.city() != null ? l.city() : "",
+                                "country", l.country() != null ? l.country() : "",
+                                "nctId", t.nctId(),
+                                "recruiting", "RECRUITING".equalsIgnoreCase(t.status())
+                        )))
+                .collect(java.util.stream.Collectors.collectingAndThen(
+                        java.util.stream.Collectors.toMap(
+                                m -> m.get("facility") + "|" + m.get("country"),
+                                m -> m,
+                                (a, b) -> Boolean.TRUE.equals(a.get("recruiting")) ? a : b,
+                                java.util.LinkedHashMap::new
+                        ),
+                        m -> java.util.List.copyOf(m.values())
+                ));
+
+        model.addAttribute("lang", normalized);
+        model.addAttribute("locales", i18n.supportedLocales());
+        model.addAttribute("msg", i18n.messagesFor(normalized));
+        model.addAttribute("disease", detail);
+        model.addAttribute("trialCountries", trialCountries);
+        model.addAttribute("recruitingCount", recruitingCount);
+        model.addAttribute("researchInstitutes", researchInstitutes);
+        model.addAttribute("baseUrl", baseUrl(request));
+        model.addAttribute("canonicalUrl", baseUrl(request) + "/mr/" + normalized + "/d/" + detail.slug());
+        return "morbirari/public/disease";
+    }
+
+    @GetMapping(value = "/{lang}/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
+    public ResponseEntity<String> sitemap(@PathVariable String lang, HttpServletRequest request) {
+        String normalized = i18n.normalizeLocale(lang);
+        String base = baseUrl(request);
+        List<String> slugs = repository.listActiveSlugs(5000);
+
+        StringBuilder xml = new StringBuilder();
+        xml.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+        xml.append("<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+        xml.append("  <url><loc>").append(base).append("/mr/").append(normalized).append("</loc></url>\n");
+        for (String slug : slugs) {
+            xml.append("  <url><loc>").append(base).append("/mr/").append(normalized).append("/d/").append(slug).append("</loc></url>\n");
+        }
+        xml.append("</urlset>\n");
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(xml.toString());
+    }
+
+    private static String baseUrl(HttpServletRequest req) {
+        String scheme = req.getScheme();
+        String host = req.getServerName();
+        int port = req.getServerPort();
+        boolean defaultPort = ("http".equals(scheme) && port == 80) || ("https".equals(scheme) && port == 443);
+        return defaultPort ? (scheme + "://" + host) : (scheme + "://" + host + ":" + port);
+    }
+}

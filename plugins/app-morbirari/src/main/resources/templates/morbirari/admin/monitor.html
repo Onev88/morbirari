@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/admin}">
+<head><title>Monitor Morbi Rari — BlockTics</title></head>
+<body>
+<th:block layout:fragment="content">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Monitor de Ingestas — Morbi Rari</h1>
+            <p class="text-sm text-gray-500 mt-1">Observabilidad de ejecuciones ETL batch (`ingest_run`), licencias y estado de Meilisearch.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <span th:if="${meiliHealthy}" class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Meilisearch: UP</span>
+            <span th:unless="${meiliHealthy}" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">Meilisearch: Fallback pg_trgm</span>
+            <a th:href="@{/mr/es}" target="_blank" class="px-3.5 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Abrir Portal SSR →</a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-xs text-gray-500">Enfermedades Activas</div>
+            <div class="text-2xl font-bold text-gray-900" th:text="${stats.activeDiseases}">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-xs text-gray-500">Retiradas (soft-delete)</div>
+            <div class="text-2xl font-bold text-gray-600" th:text="${stats.retiredDiseases}">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-xs text-gray-500">Fuentes</div>
+            <div class="text-2xl font-bold text-indigo-600" th:text="${stats.totalSources}">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-xs text-gray-500">Ingestas Totales</div>
+            <div class="text-2xl font-bold text-gray-900" th:text="${stats.totalIngestRuns}">0</div>
+        </div>
+        <div class="bg-white rounded-xl border border-gray-200 p-4">
+            <div class="text-xs text-gray-500">Ingestas Fallidas</div>
+            <div class="text-2xl font-bold text-red-600" th:text="${stats.failedIngestRuns}">0</div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+            <thead class="bg-gray-50 text-xs text-gray-500 uppercase">
+                <tr>
+                    <th class="px-4 py-3 text-left">Fuente</th>
+                    <th class="px-4 py-3 text-left">Estado</th>
+                    <th class="px-4 py-3 text-left">Versión / SHA-256</th>
+                    <th class="px-4 py-3 text-left">Inicio</th>
+                    <th class="px-4 py-3 text-left">Conteos / Error</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                <tr th:each="r : ${runs}">
+                    <td class="px-4 py-3">
+                        <div class="font-medium text-gray-900" th:text="${r.sourceName}">orphanet</div>
+                        <div class="text-xs text-gray-500" th:text="${r.licenseSpdx}">CC-BY-4.0</div>
+                    </td>
+                    <td class="px-4 py-3 font-mono text-xs" th:text="${r.status}">ok</td>
+                    <td class="px-4 py-3 font-mono text-xs text-gray-600">
+                        <div th:text="${r.sourceVersion}"></div>
+                        <div th:if="${r.artifactSha256 != null}" th:text="${#strings.abbreviate(r.artifactSha256, 16)}"></div>
+                    </td>
+                    <td class="px-4 py-3 text-xs text-gray-600" th:text="${r.startedAt}"></td>
+                    <td class="px-4 py-3 font-mono text-xs">
+                        <span th:if="${r.error != null}" class="text-red-600" th:text="${r.error}"></span>
+                        <span th:if="${r.error == null}" class="text-gray-600" th:text="${r.recordCountsJson}"></span>
+                    </td>
+                </tr>
+                <tr th:if="${runs.isEmpty()}">
+                    <td colspan="5" class="px-4 py-8 text-center text-gray-500">Sin ejecuciones registradas en ingest_run.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</th:block>
+</body>
+</html>
