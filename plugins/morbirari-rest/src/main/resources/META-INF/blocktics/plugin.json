@@ -1,0 +1,14 @@
+{
+  "id": "morbirari-rest",
+  "name": "Morbi Rari — REST API",
+  "version": "2.0.0",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "medical-reference",
+  "vendor": "BlockTics",
+  "description": "Endpoints headless /api/v1/morbirari/** para búsqueda, fichas de enfermedades y monitor ETL.",
+  "moduleType": "rest",
+  "configClass": "io.blocktics.apps.morbirari.rest.MorbiRariRestConfig",
+  "requires": ["morbirari-api", "morbirari-service"],
+  "permissions": ["morbirari:monitor:read"],
+  "infraRequirements": []
+}

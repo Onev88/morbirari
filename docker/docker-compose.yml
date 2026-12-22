@@ -47,7 +47,7 @@ services:
       retries: 5
 
   app:
-    image: blocktics/core:1.0.0
+    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0}
     container_name: morbirari-app
     ports:
       - "${APP_PORT:-8088}:8081"
@@ -59,6 +59,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: "classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:/app/static/"
       BLOCKTICS_BOOTSTRAP_SEED_DEV_DATA: "false"
       BLOCKTICS_INITIALIZER_HEADLESS: "true"
       BLOCKTICS_INITIALIZER_DIR: /app/initializer
@@ -80,6 +81,8 @@ services:
       BLOCKTICS_MORBIRARI_MEILI_API_KEY: ${MEILI_MASTER_KEY:?define MEILI_MASTER_KEY en docker/.env}
     volumes:
       - ../deploy/extensions:/app/extensions:ro
+      - ../deploy/plugins:/app/plugins
+      - ../deploy/static:/app/static:ro
       - ../deploy/initializer:/app/initializer:ro
       - morbirari_media_data:/app/media
     depends_on:

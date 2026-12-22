@@ -1,0 +1,13 @@
+{
+  "id": "morbirari-api",
+  "name": "Morbi Rari — API Contracts",
+  "version": "2.0.0",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "medical-reference",
+  "vendor": "BlockTics",
+  "description": "Contratos públicos, modelos y permisos de Morbi Rari.",
+  "moduleType": "api",
+  "requires": [],
+  "permissions": [],
+  "infraRequirements": []
+}

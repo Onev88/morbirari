@@ -1,0 +1,14 @@
+{
+  "id": "morbirari-explorer-web",
+  "name": "Morbi Rari — Componente Explorador y Portal SSR",
+  "version": "2.0.0",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "medical-reference",
+  "vendor": "BlockTics",
+  "description": "Componente explorador (morbirari-explorer) en Page Builder y rutas SSR SEO-first (/mr/**).",
+  "moduleType": "widget-web",
+  "configClass": "io.blocktics.apps.morbirari.explorer.web.MorbiRariExplorerWebConfig",
+  "requires": ["morbirari-api", "morbirari-service"],
+  "permissions": [],
+  "infraRequirements": []
+}

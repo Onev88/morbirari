@@ -1,0 +1,14 @@
+{
+  "id": "morbirari-admin-web",
+  "name": "Morbi Rari — Admin Monitor",
+  "version": "2.0.0",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "medical-reference",
+  "vendor": "BlockTics",
+  "description": "Monitor backoffice de ingestas ETL y estado de Meilisearch (/admin/morbirari).",
+  "moduleType": "admin-web",
+  "configClass": "io.blocktics.apps.morbirari.admin.web.MorbiRariAdminWebConfig",
+  "requires": ["morbirari-api", "morbirari-service"],
+  "permissions": ["morbirari:monitor:read"],
+  "infraRequirements": []
+}

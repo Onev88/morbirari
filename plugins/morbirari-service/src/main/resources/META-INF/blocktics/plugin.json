@@ -1,0 +1,18 @@
+{
+  "id": "morbirari-service",
+  "name": "Morbi Rari — Service & Search",
+  "version": "2.0.0",
+  "coreVersionRange": ">=2.0.0 <3.0.0",
+  "category": "medical-reference",
+  "vendor": "BlockTics",
+  "description": "Repositorio JDBC solo lectura, buscador Meilisearch + fallback pg_trgm, i18n y sanitizador jsoup.",
+  "tablePrefix": "morbirari_",
+  "moduleType": "service",
+  "configClass": "io.blocktics.apps.morbirari.service.MorbiRariServiceConfig",
+  "requires": ["morbirari-api"],
+  "permissions": [
+    "morbirari:monitor:read",
+    "morbirari:config:manage"
+  ],
+  "infraRequirements": ["meilisearch", "pg_trgm"]
+}
