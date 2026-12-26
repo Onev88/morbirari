@@ -36,5 +36,10 @@ packages = ["src/morbirari_etl"]
 line-length = 100
 target-version = "py312"
 
+[tool.ruff.lint]
+# Explícitas a propósito: el conjunto por defecto cambia entre versiones de ruff y la CI
+# instala la última. Son las que el proyecto ha usado siempre; ampliarlas es decisión aparte.
+select = ["E4", "E7", "E9", "F"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
