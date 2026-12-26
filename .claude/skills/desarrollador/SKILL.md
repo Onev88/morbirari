@@ -20,8 +20,7 @@ cd src/sidecars/etl && python -m venv .venv
 cd ../../../plugins && ./gradlew test deployPlugins   # compila e instala los módulos web
 ```
 
-El ETL necesita `DATABASE_URL`, `MEILI_MASTER_KEY` y `MORBIRARI_DATA_DIR` en el entorno: ver
-«Puesta en marcha» del [README](README.md).
+El ETL necesita `DATABASE_URL` y `MEILI_MASTER_KEY` en el entorno: ver «Puesta en marcha» del [README](README.md).
 
 ## Dónde vive cada cosa
 

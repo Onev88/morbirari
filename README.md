@@ -96,7 +96,6 @@ docker exec morbirari-core-postgres createdb -U blocktics morbirari
 cd src/sidecars/etl
 export DATABASE_URL="postgresql+psycopg://blocktics:<POSTGRES_PASSWORD>@127.0.0.1:5436/morbirari"
 export MEILI_MASTER_KEY="<MEILI_MASTER_KEY>"
-export MORBIRARI_DATA_DIR="$(cd ../../.. && pwd)/data"   # los crudos no se versionan
 python -m venv .venv
 ./.venv/Scripts/python.exe -m pip install -e ".[dev]"   # Linux/macOS: .venv/bin/python
 ./.venv/Scripts/python.exe -m alembic upgrade head

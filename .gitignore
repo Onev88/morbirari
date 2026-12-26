@@ -1,8 +1,8 @@
 # Datos de fuentes externas — NUNCA se versionan en un repo público.
 # Se descargan en tiempo de ejecución. Ver DATA_LICENSES.md.
-data/raw/
-data/staging/
-data/*.db
+**/data/raw/
+**/data/staging/
+**/data/*.db
 
 # Python
 __pycache__/

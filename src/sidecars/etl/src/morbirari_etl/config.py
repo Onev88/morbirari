@@ -9,8 +9,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# La raíz del repo, subiendo desde etl/src/morbirari_etl/config.py
-REPO_ROOT = Path(__file__).resolve().parents[3]
+# La raíz del repo, subiendo desde src/sidecars/etl/src/morbirari_etl/config.py. Si el
+# paquete se mueve, los crudos acabarían fuera de `data/`: lo vigila tests/test_config.py.
+REPO_ROOT = Path(__file__).resolve().parents[5]
 
 DATA_DIR = Path(os.getenv("MORBIRARI_DATA_DIR", REPO_ROOT / "data"))
 RAW_DIR = DATA_DIR / "raw"
