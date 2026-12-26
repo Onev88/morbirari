@@ -8,7 +8,7 @@
     <link th:each="loc : ${locales}" rel="alternate" th:hreflang="${loc}" th:href="${baseUrl + '/mr/' + loc + '/d/' + disease.slug}"/>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
     <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script src="/morbirari/topojson-client.min.js"></script>
+    <script src="/js/morbirari/topojson-client.min.js"></script>
     <style>
         :root { --bg:#fbfbfa; --surface:#ffffff; --border:#e3e3e0; --text:#1a1a1a; --muted:#5f6368; --brand:#1a5f7a; --brand-soft:#e8f1f5; --ok:#059669; --ok-soft:#ecfdf5; --warn-bg:#fff8e6; --warn-border:#e6d5a8; }
         @media (prefers-color-scheme: dark) {
@@ -475,7 +475,7 @@
     });
 
     if (typeof topojson !== "undefined") {
-      fetch("/morbirari/countries-110m.json")
+      fetch("/js/morbirari/countries-110m.json")
         .then(function (r) { return r.json(); })
         .then(function (topo) {
           var fc = topojson.feature(topo, topo.objects.countries);

@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.View;
+import org.springframework.web.servlet.view.RedirectView;
 
 import java.util.Arrays;
 import java.util.List;
@@ -30,24 +32,27 @@ public class MorbiRariPublicController {
     private final MorbiRariSearchService searchService;
     private final MorbiRariCatalogService catalogService;
     private final MorbiRariI18nService i18n;
+    private final PluginTemplates templates;
 
     public MorbiRariPublicController(
             MorbiRariSearchService searchService,
             MorbiRariCatalogService catalogService,
-            MorbiRariI18nService i18n
+            MorbiRariI18nService i18n,
+            PluginTemplates templates
     ) {
         this.searchService = searchService;
         this.catalogService = catalogService;
         this.i18n = i18n;
+        this.templates = templates;
     }
 
     @GetMapping({"", "/"})
-    public String rootRedirect() {
-        return "redirect:/mr/es";
+    public View rootRedirect() {
+        return new RedirectView("/mr/es", true);
     }
 
     @GetMapping("/{lang}")
-    public String home(
+    public View home(
             @PathVariable String lang,
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String hpo,
@@ -55,7 +60,7 @@ public class MorbiRariPublicController {
             Model model
     ) {
         if (!i18n.isSupported(lang)) {
-            return "redirect:/mr/es";
+            return new RedirectView("/mr/es", true);
         }
         String normalized = i18n.normalizeLocale(lang);
         model.addAttribute("lang", normalized);
@@ -76,18 +81,18 @@ public class MorbiRariPublicController {
             model.addAttribute("results", searchService.search(q, normalized, 25));
         }
 
-        return "morbirari/public/index";
+        return templates.view("morbirari/public/index");
     }
 
     @GetMapping("/{lang}/d/{slug}")
-    public String diseaseDetail(
+    public View diseaseDetail(
             @PathVariable String lang,
             @PathVariable String slug,
             HttpServletRequest request,
             Model model
     ) {
         if (!i18n.isSupported(lang)) {
-            return "redirect:/mr/es/d/" + slug;
+            return new RedirectView("/mr/es/d/" + slug, true);
         }
         String normalized = i18n.normalizeLocale(lang);
         DiseaseDetail detail = catalogService.findDiseaseBySlug(slug, normalized)
@@ -130,7 +135,7 @@ public class MorbiRariPublicController {
         model.addAttribute("researchInstitutes", researchInstitutes);
         model.addAttribute("baseUrl", baseUrl(request));
         model.addAttribute("canonicalUrl", baseUrl(request) + "/mr/" + normalized + "/d/" + detail.slug());
-        return "morbirari/public/disease";
+        return templates.view("morbirari/public/disease");
     }
 
     @GetMapping(value = "/{lang}/sitemap.xml", produces = MediaType.APPLICATION_XML_VALUE)
