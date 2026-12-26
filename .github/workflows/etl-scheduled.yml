@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: etl
+        working-directory: src/sidecars/etl
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

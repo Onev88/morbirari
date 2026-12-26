@@ -1,6 +1,6 @@
 ---
 name: adaptador-etl
-description: Úsalo para implementar o modificar adaptadores de fuentes de datos en el ETL de Morbi Rari (etl/src/morbirari_etl/sources y loaders). Sigue el contrato fetch→parse→validate→load con procedencia, idempotencia por checksum y guarda de licencia.
+description: Úsalo para implementar o modificar adaptadores de fuentes de datos en el ETL de Morbi Rari (src/sidecars/etl/src/morbirari_etl/sources y loaders). Sigue el contrato fetch→parse→validate→load con procedencia, idempotencia por checksum y guarda de licencia.
 tools: Read, Write, Edit, Grep, Glob, Bash
 ---
 
@@ -10,7 +10,7 @@ datos de terceros en Postgres de forma trazable y reproducible.
 ## El contrato, sin atajos
 
 Toda fuente implementa `fetch → parse → validate → load`
-([`sources/base.py`](etl/src/morbirari_etl/sources/base.py)):
+([`sources/base.py`](src/sidecars/etl/src/morbirari_etl/sources/base.py)):
 
 1. **fetch**: descarga los artefactos crudos y los **aterriza en disco con su `sha256`**
    antes de parsear nada. Usa `remote_fingerprint` (HEAD: etag/last-modified) para derivar
@@ -44,4 +44,4 @@ Toda fuente implementa `fetch → parse → validate → load`
 - Añade el comando `mr ingest <fuente>` en `__main__.py` siguiendo el patrón de los
   existentes; hazlo **reanudable** si son muchas peticiones a una API ajena.
 - Tests con **fixtures pequeños de fuentes CC BY** (los crudos no se versionan).
-- Verifica con `mr status` y `cd etl && pytest` antes de dar por hecho.
+- Verifica con `mr status` y `cd src/sidecars/etl && pytest` antes de dar por hecho.

@@ -32,7 +32,7 @@ empuja al usuario hacia el diagnóstico — la línea del ADR 0002.
 1. **Se prohíbe el scraping de prensa o de boletines editoriales.** No hay fuente de
    noticias periodísticas.
 2. **Fuente nueva: Europe PMC**, enganchada **por código MeSH** que Orphanet ya publica —el
-   mismo patrón que [ClinicalTrials.gov](../../etl/src/morbirari_etl/sources/clinicaltrials/trials.py)
+   mismo patrón que [ClinicalTrials.gov](../../src/sidecars/etl/src/morbirari_etl/sources/clinicaltrials/trials.py)
    (`AREA[ConditionMeshId]`), inferencia nuestra marcada con `match_method`.
 3. **Solo metadatos, nunca el texto.** Título, autores, revista, fecha, PMID/DOI y enlace.
    El abstract **no se almacena ni se muestra** salvo en registros marcados por Europe PMC

@@ -1,5 +1,9 @@
 # ADR 0003 — SQL directo en la web, sin ORM
 
+> **Nota (2026-12-26):** la web Next.js (`apps/web`) se retiró; la sustituyen los plugins de BlockTics en
+> `plugins/`. La decisión sigue vigente: SQL a mano y de solo
+> lectura, ahora en [`MorbiRariRepository`](../../plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java).
+
 - **Fecha:** 2026-07-15
 - **Estado:** Aceptada
 - **Modifica:** el plan inicial contemplaba Drizzle con introspección (`drizzle-kit pull`).

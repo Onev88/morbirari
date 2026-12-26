@@ -20,7 +20,7 @@ abre, cambia de estado de reclutamiento y cierra. La
 [ADR 0001](docs/adr/0001-own-index-not-federation.md) ya avisa de que necesitan una
 cadencia de refresco propia. La caducidad en sí -la tabla `trial_query`, `--refresh-after`,
 el filtro `mesh_ids_by_disease(..., fresh_for_days=...)`- ya estaba implementada
-([`loaders/science.py`](etl/src/morbirari_etl/loaders/science.py)); faltaba dispararla en
+([`loaders/science.py`](src/sidecars/etl/src/morbirari_etl/loaders/science.py)); faltaba dispararla en
 un calendario. Sesión de 2026-07-16 a 2026-07-18; programado el 2026-08-31.
 
 ## Fuentes bajo acuerdo
@@ -79,7 +79,7 @@ emparejamiento difuso es el riesgo: ante la duda, no enlazar.
 
 #### 1. Extraer patrón repetido de `__main__.py` a decorador o context manager
 
-**Archivo:** `etl/src/morbirari_etl/__main__.py`
+**Archivo:** `src/sidecars/etl/src/morbirari_etl/__main__.py`
 
 El patrón `upsert_source → start_run → make_provenance → try/except/commit/finish_run` se repite ~9 veces (ingest_orphanet, ingest_science ×~3, ingest_drugs, ingest_nando, ingest_classifications, ingest_trials, ingest_gard). Cada repetición incluye:
 ```python
@@ -96,18 +96,9 @@ pg.finish_run(...)
 
 ---
 
-#### 2. Agregar tests para la web app (`apps/web/`)
+#### 2. Tests de la web Next.js
 
-Actualmente **no hay ningún test** en `apps/web/`. El frontend no tiene:
-- Tests de componentes (React Testing Library)
-- Tests de integración de páginas
-- Tests de los módulos `lib/dashboard.ts`, `lib/search.ts`, `lib/db.ts`
-
-**Propuesta:** Agregar al menos tests de humo para:
-- `lib/search.ts` — búsqueda con Meilisearch y fallback a trigramas
-- `lib/dashboard.ts` — consultas SQL de dashboard (mockeando postgres)
-- `lib/sanitize.ts` — sanitización HTML (datos de entrada)
-- Tests de componentes para las páginas de enfermedad (`d/[slug]/page.tsx`) y búsqueda (`page.tsx`)
+Ya no aplica: esa web se retiró el 2026-12-26. La sustituyen los módulos de `plugins/`.
 
 ---
 
@@ -115,7 +106,7 @@ Actualmente **no hay ningún test** en `apps/web/`. El frontend no tiene:
 
 #### 3. Reducir `except Exception` con `# noqa: BLE001`
 
-**Archivo:** `etl/src/morbirari_etl/__main__.py` (~9 ocurrencias)
+**Archivo:** `src/sidecars/etl/src/morbirari_etl/__main__.py` (~9 ocurrencias)
 
 El linter (Ruff) emite BLE001 por `except Exception` porque atrapa `KeyboardInterrupt` y `SystemExit`. Aunque el código re-lanza con `typer.Exit(1)`, un `Ctrl+C` durante una ingesta larga no abortaría limpiamente.
 
@@ -123,27 +114,15 @@ El linter (Ruff) emite BLE001 por `except Exception` porque atrapa `KeyboardInte
 
 ---
 
-#### 4. Dividir `d/[slug]/page.tsx` (921 líneas)
+#### 4. Dividir `d/[slug]/page.tsx`
 
-**Archivo:** `apps/web/src/app/[locale]/d/[slug]/page.tsx`
-
-El componente `DiseasePage` maneja:
-- 10+ fetching de datos en paralelo
-- 10+ transformaciones a view models
-- 12+ renderizados condicionales de secciones
-- Lógica de filtrado (`trialFilterGroups`)
-
-**Propuesta:** Extraer por responsabilidad:
-- Hook personalizado `useDiseaseData(slug)` para el fetching (SSR con `searchParams`)
-- Componente `DiseaseSections` que orqueste las secciones
-- Un componente por sección (KeyFacts, Geography, ClinicalSigns, Genes, Trials, Drugs, etc.)
-- Meta: página principal < 200 líneas, cada sección < 150 líneas
+Ya no aplica: era de la web Next.js, retirada el 2026-12-26.
 
 ---
 
 #### 5. Dividir `science.py` (860 líneas)
 
-**Archivo:** `etl/src/morbirari_etl/loaders/science.py`
+**Archivo:** `src/sidecars/etl/src/morbirari_etl/loaders/science.py`
 
 Carga 5 productos científicos (genes, fenotipos, epidemiología, herencia, edad de inicio) + traducciones HPO. Cada loader sigue el mismo patrón pero está en un solo archivo.
 
@@ -159,8 +138,7 @@ Carga 5 productos científicos (genes, fenotipos, epidemiología, herencia, edad
 #### 6. Remover credenciales de desarrollo del código fuente
 
 **Archivos:**
-- `etl/src/morbirari_etl/config.py:20` — `DATABASE_URL` default con contraseña `morbirari_dev`
-- `apps/web/src/lib/db.ts:11` — default URL con contraseña `morbirari_dev`
+- `src/sidecars/etl/src/morbirari_etl/config.py:20` — `DATABASE_URL` default con contraseña `morbirari_dev`
 
 Aunque son sobreescribibles por variable de entorno, tener contraseñas en el código fuente es una mala práctica. Un despliegue que olvide configurar `DATABASE_URL` usará credenciales débiles y públicas.
 
@@ -177,7 +155,7 @@ Aunque son sobreescribibles por variable de entorno, tener contraseñas en el c�
 
 El helper `_text(el)` que extrae texto de elementos XML está definido idénticamente en 3 archivos.
 
-**Propuesta:** Mover a un módulo compartido (ej. `etl/src/morbirari_etl/sources/_xml_helpers.py` o en `base.py`).
+**Propuesta:** Mover a un módulo compartido (ej. `src/sidecars/etl/src/morbirari_etl/sources/_xml_helpers.py` o en `base.py`).
 
 ---
 

@@ -61,14 +61,14 @@ Datos cargados:
 ```
 Orphanet (CC BY 4.0)  ──ETL(Python)──>  Postgres  ──proyección──>  Meilisearch
                                            │                            │
-                                           └────────  Next.js  ─────────┘
-                                                    (SSR, ES/EN)
+                                           └────────  BlockTics ────────┘
+                                                  (plugins Java, HTML)
 ```
 
 - **Postgres es la fuente de verdad.** Meilisearch es una proyección reconstruible en
   cualquier momento; nunca hay escritura dual. Si Meilisearch cae, la búsqueda degrada
   a trigramas de Postgres en vez de romperse.
-- **Alembic es el dueño único del DDL.** El lado TypeScript es de solo lectura.
+- **Alembic es el dueño único del DDL.** Los plugins web son de solo lectura.
 - **Un índice de búsqueda por idioma**: la tolerancia a erratas y los sinónimos son
   ajustes por índice, y mezclar idiomas envenena el ranking.
 
@@ -76,32 +76,40 @@ Decisiones de fondo en [docs/adr/](docs/adr/).
 
 ## Puesta en marcha
 
-Requisitos: Docker, Python ≥3.12, Node 24 (la CI usa la misma).
+Requisitos: Docker, Python ≥3.12, JDK 25, la imagen `blocktics/core` que indica
+`docker/docker-compose.yml` y `blocktics-sdk` en el repositorio local de Maven. Estos dos
+últimos salen del repositorio de BlockTics.
 
 ```bash
-# 1. Infraestructura
-docker compose up -d
+# 1. Claves: copiar y completar
+cp docker/.env.example docker/.env
 
-# 2. ETL
-cd etl
+# 2. Módulos web
+(cd plugins && ./gradlew test deployPlugins)
+
+# 3. Contenedores (solo la primera vez: volumen del índice y base del catálogo)
+docker volume create morbirari_meilidata
+docker compose -f docker/docker-compose.yml up -d
+docker exec morbirari-core-postgres createdb -U blocktics morbirari
+
+# 4. ETL: usa las claves de docker/.env
+cd src/sidecars/etl
+export DATABASE_URL="postgresql+psycopg://blocktics:<POSTGRES_PASSWORD>@127.0.0.1:5436/morbirari"
+export MEILI_MASTER_KEY="<MEILI_MASTER_KEY>"
+export MORBIRARI_DATA_DIR="$(cd ../../.. && pwd)/data"   # los crudos no se versionan
 python -m venv .venv
 ./.venv/Scripts/python.exe -m pip install -e ".[dev]"   # Linux/macOS: .venv/bin/python
 ./.venv/Scripts/python.exe -m alembic upgrade head
 
-# 3. Ingerir e indexar (~6 min desde cero en total)
+# 5. Ingerir e indexar (~6 min desde cero en total)
 ./.venv/Scripts/python.exe -m morbirari_etl ingest orphanet --lang en,es         # nomenclatura
 ./.venv/Scripts/python.exe -m morbirari_etl ingest science --lang en,es          # genes, HPO, epidemiología
 ./.venv/Scripts/python.exe -m morbirari_etl ingest classifications --lang en,es  # jerarquía
 ./.venv/Scripts/python.exe -m morbirari_etl index rebuild --lang en,es
 ./.venv/Scripts/python.exe -m morbirari_etl status
-
-# 4. Web
-cd ../apps/web
-npm install
-npm run dev
 ```
 
-Abrir http://localhost:3000/es y buscar `fibrosis quistica`.
+Abrir http://localhost:8088/mr/es y buscar `fibrosis quistica`.
 
 ## Comandos
 
@@ -141,16 +149,16 @@ el modo español mostraría los signos clínicos en inglés.
 ## Tests
 
 ```bash
-cd etl && ./.venv/Scripts/python.exe -m pytest
-cd apps/web && npm run typecheck && npm run build
+(cd src/sidecars/etl && ./.venv/Scripts/python.exe -m pytest)
+(cd plugins && ./gradlew test)
 ```
 
 ## Añadir un idioma
 
 Orphanet publica en 9 idiomas (`cs, nl, en, fr, de, it, pl, pt, es`). Para activar uno:
 
-1. Añadirlo a `routing.locales` en `apps/web/src/i18n/routing.ts`
-2. Crear `apps/web/messages/{lang}.json`
+1. Añadirlo a `supportedLocales` en [`MorbiRariProperties`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariProperties.java) y a `MORBIRARI_LANGS` del ETL
+2. Crear `plugins/morbirari-service/src/main/resources/messages/morbirari_{lang}.properties`
 3. `mr ingest orphanet --lang {lang} && mr index rebuild --lang {lang}`
 
 No hay que tocar el modelo de datos: el multiidioma no se construye, se ingiere.

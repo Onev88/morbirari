@@ -1,5 +1,8 @@
 # Morbi Rari — Revisión de Arquitectura
 
+> **Nota (2026-12-26):** la web Next.js (`apps/web`) se retiró; la sustituyen los plugins de BlockTics en
+> `plugins/`. Lo que se dice aquí de la web describe la versión anterior.
+
 > Fecha: 2026-07-28
 
 ---

@@ -12,7 +12,7 @@ sigue cumpliendo.
 ## Reindexar
 
 ```bash
-cd etl
+cd src/sidecars/etl
 ./.venv/Scripts/python.exe -m morbirari_etl index rebuild --lang en,es
 ./.venv/Scripts/python.exe -m morbirari_etl status
 ```
@@ -37,7 +37,7 @@ Comprueba a mano que siguen valiendo:
 
 ## Verificar el camino degradado
 
-El fallback de trigramas en Postgres ([`searchFallback`](apps/web/src/lib/db.ts)) es parte
+El fallback de trigramas en Postgres ([`searchFallback`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) es parte
 del producto, no un extra: si Meilisearch cae, la búsqueda debe **degradar**, no romperse.
 De vez en cuando, prueba con Meilisearch parado que la web sigue encontrando enfermedades.
 

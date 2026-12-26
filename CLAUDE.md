@@ -11,22 +11,23 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 ## Stack
 
 - **ETL**: Python ≥3.12, SQLAlchemy + Alembic. Comando `mr` (`python -m morbirari_etl`).
-- **Datos**: Postgres 16 (fuente de verdad) + Meilisearch 1.11 (índice).
-- **Web**: Next.js (App Router, SSR) sobre Node 24, cliente `postgres` (porsager), sin ORM.
-- **Idiomas activos**: EN + ES (Orphanet publica 9).
+- **Datos**: Postgres 17 (fuente de verdad) + Meilisearch 1.11 (índice).
+- **Web**: plugins de BlockTics en `plugins/` (Java 25, plantillas Thymeleaf servidas como HTML),
+  con SQL de solo lectura y sin ORM.
+- **Idiomas activos**: ES, EN, FR, IT y PT (Orphanet publica 9).
 
 ## Datos: las invariantes duras
 
 1. **Postgres es la fuente de verdad. Meilisearch es una proyección reconstruible.**
    Nunca hay escritura dual: se escribe en Postgres y se *reproyecta* a Meilisearch con
    `mr index rebuild`. Si Meilisearch cae, la búsqueda **degrada** a trigramas de Postgres
-   ([`searchFallback`](apps/web/src/lib/db.ts)) en vez de romperse. Ese fallback está
+   ([`searchFallback`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) en vez de romperse. Ese fallback está
    probado a propósito: uno que nunca se ejecuta no funciona.
 2. **Índice propio, no federación en vivo** (ADR 0001). Las fuentes aportan *campos a una
    entidad canónica*, no documentos que compiten. No se consulta a Orphanet/otros en tiempo
    de búsqueda.
 3. **Borrado lógico, nunca físico.** Lo ausente en una ejecución correcta se marca
-   `status='retired'` ([`retire_missing`](etl/src/morbirari_etl/loaders/postgres.py)).
+   `status='retired'` ([`retire_missing`](src/sidecars/etl/src/morbirari_etl/loaders/postgres.py)).
    Orphanet deprecia y fusiona códigos; un borrado en duro rompería enlaces entrantes y
    marcadores de usuario.
 4. **Idempotencia por checksum.** Cada artefacto crudo se aterriza en disco y se identifica
@@ -40,15 +41,15 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
    **aborta** la ingesta y los datos vivos siguen sirviendo
    (`VALIDATION_FAILURE_THRESHOLD`). Mejor obsoleto y correcto que fresco y erróneo.
 7. **Contrato de fuente**: `fetch → parse → validate → load`
-   ([`sources/base.py`](etl/src/morbirari_etl/sources/base.py)). Los bytes crudos primero a
+   ([`sources/base.py`](src/sidecars/etl/src/morbirari_etl/sources/base.py)). Los bytes crudos primero a
    disco con su sha256; solo entonces se parsea.
 
 ## Esquema y acceso
 
-8. **Alembic es el dueño único del DDL.** El lado TypeScript **nunca emite DDL**, ni por
-   accidente: la web usa SQL de solo lectura escrito a mano (ADR 0003). No se instala ningún
-   ORM en la web (`drizzle-kit generate` estaría a un comando de crear DDL).
-9. **Tipos de fila a mano en [`db.ts`](apps/web/src/lib/db.ts).** No hay introspección ni
+8. **Alembic es el dueño único del DDL.** Los plugins **nunca emiten DDL** sobre la
+   base `morbirari`, ni por accidente: usan SQL de solo lectura escrito a mano (ADR 0003). No
+   se mapean esas tablas con ningún ORM.
+9. **Tipos de fila a mano en [`MorbiRariRepository`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java).** No hay introspección ni
    comprobación automática entre migración y tipos: si cambia el esquema de Alembic, hay que
    actualizarlos a mano en la misma tanda. La skill `nueva-migracion` lo cubre.
 
@@ -56,8 +57,8 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 
 10. **Un índice por idioma.** La tolerancia a erratas y los sinónimos son ajustes por
     índice, y mezclar idiomas envenena el ranking. Nunca meter dos idiomas en un índice.
-11. **Multiidioma se ingiere, no se construye.** Añadir un idioma = añadir el locale en
-    `i18n/routing.ts`, crear `messages/{lang}.json` e `mr ingest orphanet --lang {lang} &&
+11. **Multiidioma se ingiere, no se construye.** Añadir un idioma = añadirlo a
+    `supportedLocales`, crear `messages/morbirari_{lang}.properties` e `mr ingest orphanet --lang {lang} &&
     mr index rebuild --lang {lang}`. No se toca el modelo de datos.
 
 ## Licencias de datos — leer antes de tocar fuentes
@@ -92,7 +93,7 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
     *investiga* ≠ centro que *trata*; gen causante ≠ gen modificador. La interfaz ya los
     distingue; el contenido nuevo también debe hacerlo.
 18. **Sanitización siempre.** El HTML de las fuentes se sanea con lista blanca aunque la
-    fuente sea de confianza ([`sanitize.ts`](apps/web/src/lib/sanitize.ts)). Que el origen
+    fuente sea de confianza ([`MorbiRariSanitizer`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariSanitizer.java)). Que el origen
     sea fiable no es razón para no escapar.
 19. **Avances = actividad, no noticias; imágenes esquemáticas, no clínicas** (ADR 0005). Lo
     «reciente» de una ficha es *actividad investigadora* —publicaciones (solo metadatos,
@@ -106,8 +107,8 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 
 20. **Indexable y sin JavaScript.** El contenido va en el HTML (SSR); las pestañas cargan
     todo el contenido para que siga siendo indexable y funcione sin JS.
-21. **Bilingüe de serie** (ES/EN) y con **tema claro/oscuro**. Todo texto de interfaz vive
-    en `messages/{lang}.json`, nunca incrustado.
+21. **Multiidioma de serie** (como mínimo ES/EN) y con **tema claro/oscuro**. Todo texto de interfaz vive
+    en `messages/morbirari_{lang}.properties`, nunca incrustado.
 
 ## Idioma, estilo y flujo
 
@@ -119,8 +120,7 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
     directo. No commitear ni hacer push salvo que se pida.
 24. **Las decisiones de fondo se registran como ADR** en `docs/adr/`, numerados y en el
     estilo de la casa (skill `escribir-adr`). Un TODO puntual va en [TODO.md](TODO.md).
-25. **Verificar antes de dar por hecho.** Tests: `cd etl && pytest`; `cd apps/web && npm run
-    typecheck && npm run build`. Si algo falla, se dice con la salida; no se maquilla.
+25. **Verificar antes de dar por hecho.** Tests: `cd src/sidecars/etl && pytest`; `cd plugins && ./gradlew test`. Si algo falla, se dice con la salida; no se maquilla.
 
 ## Comandos
 

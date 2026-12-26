@@ -9,12 +9,12 @@ Eres el responsable de la calidad de búsqueda de Morbi Rari.
 ## Arquitectura que respetas
 
 - **Meilisearch es una proyección reconstruible de Postgres**, no una fuente. Se reconstruye
-  con `mr index rebuild --lang {lang}` ([indexador](etl/src/morbirari_etl/indexers/meilisearch.py)).
+  con `mr index rebuild --lang {lang}` ([indexador](src/sidecars/etl/src/morbirari_etl/indexers/meilisearch.py)).
   Nunca escritura dual: si un dato cambia, cambia en Postgres y se reproyecta.
 - **Un índice por idioma.** La tolerancia a erratas y los sinónimos son ajustes *por índice*,
   y mezclar idiomas envenena el ranking. Nunca metas dos idiomas en un mismo índice.
 - **Fallback obligatorio y probado.** Si Meilisearch cae, la búsqueda degrada a trigramas de
-  Postgres ([`searchFallback` en db.ts](apps/web/src/lib/db.ts)) — peor, pero encuentra la
+  Postgres ([`searchFallback`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) — peor, pero encuentra la
   enfermedad. Un fallback que nunca se ejecuta no funciona: mantenlo y mantén su test.
 
 ## Qué tiene que seguir cumpliendo la búsqueda
@@ -38,6 +38,6 @@ rechaza.
 
 - Cambios de sinónimos/ajustes: en la configuración del índice, no parcheando datos.
 - Tras cualquier cambio: `mr index rebuild --lang en,es` y ejecuta las pruebas de calidad
-  (`etl/tests/test_search_quality.py`). Añade un caso si arreglas una regresión.
+  (`src/sidecars/etl/tests/test_search_quality.py`). Añade un caso si arreglas una regresión.
 - Verifica también el camino degradado (Meilisearch caído → trigramas) de vez en cuando: es
   parte del producto, no un extra.

@@ -1,5 +1,8 @@
 # Propuesta de Rediseño UX/UI: Morbi Rari (Mobile-First)
 
+> **Nota (2026-12-26):** la web Next.js (`apps/web`) se retiró; la sustituyen los plugins de BlockTics en
+> `plugins/`. Las rutas y componentes citados aquí son de la versión anterior.
+
 Esta propuesta técnica de diseño de producto y experiencia de usuario (UX) para **Morbi Rari** se enfoca en resolver las limitaciones de usabilidad actuales en dispositivos móviles y modernizar la interfaz visual, respetando estrictamente las restricciones técnicas, éticas y regulatorias del proyecto.
 
 > **Nota de revisión (2026-07-22).** El diagnóstico de la sección 1 se ha contrastado

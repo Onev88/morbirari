@@ -1,12 +1,10 @@
 {
   "version": "0.0.1",
-  "autoPort": true,
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--prefix", "apps/web"],
-      "port": 3200
+      "url": "http://localhost:8088",
+      "port": 8088
     }
   ]
 }

@@ -1,6 +1,6 @@
 ---
 name: nueva-migracion
-description: Crear una migración de esquema en Morbi Rari con Alembic (único dueño del DDL) y mantener sincronizados a mano los tipos de fila de apps/web/src/lib/db.ts. Úsala siempre que cambie el esquema de la base.
+description: Crear una migración de esquema en Morbi Rari con Alembic (único dueño del DDL) y mantener sincronizados a mano las consultas y los tipos de fila de MorbiRariRepository.java. Úsala siempre que cambie el esquema de la base.
 ---
 
 # Nueva migración de esquema
@@ -11,7 +11,7 @@ tipos, así que la sincronización es responsabilidad tuya, en la misma tanda.
 
 ## Pasos
 
-1. **Genera la revisión** en `etl/`:
+1. **Genera la revisión** en `src/sidecars/etl/`:
    ```bash
    ./.venv/Scripts/python.exe -m alembic revision --autogenerate -m "descripcion_en_espanol"
    ```
@@ -34,12 +34,13 @@ tipos, así que la sincronización es responsabilidad tuya, en la misma tanda.
    ```
 
 5. **Sincroniza la web (si aplica).** Si cambiaste algo que la web **lee**, actualiza:
-   - El tipo de fila correspondiente en [`db.ts`](apps/web/src/lib/db.ts) (`DiseaseRow`,
-     `LabelRow`, `XrefRow`, …).
+   - El tipo de fila correspondiente en
+     [`MorbiRariRepository`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)
+     (`DiseaseRow`, `LabelRow`, `ContentRow`, …).
    - La consulta SQL que lo usa.
-   - Comprueba: `cd apps/web && npm run typecheck && npm run build`.
+   - Comprueba: `cd plugins && ./gradlew test`.
 
-6. **Verifica el ETL:** `cd etl && ./.venv/Scripts/python.exe -m pytest`.
+6. **Verifica el ETL:** `cd src/sidecars/etl && ./.venv/Scripts/python.exe -m pytest`.
 
 ## Cuándo NO es una migración
 

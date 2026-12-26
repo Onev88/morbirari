@@ -21,7 +21,7 @@ nunca distorsiona el dato.**
 ## Color y accesibilidad
 
 - **Reutiliza la paleta del sistema** (variables `--ord-*` y demás de
-  `apps/web/src/app/globals.css`) para que las piezas casen con la web. No inventes colores
+  [`disease.html`](plugins/morbirari-explorer-web/src/main/resources/templates/morbirari/public/disease.html)) para que las piezas casen con la web. No inventes colores
   sueltos.
 - **Legible para daltónicos y en escala de grises**: no codifiques información solo por tono
   (las bandas de frecuencia y el mapa de prevalencia deben distinguirse por otra vía además

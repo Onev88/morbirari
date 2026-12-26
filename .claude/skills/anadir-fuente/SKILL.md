@@ -19,8 +19,8 @@ Sigue estos pasos **en orden**. El primero es un portón: si no se pasa, no se e
 
 ## 1. Adaptador de fuente — contrato `fetch → parse → validate → load`
 
-Crea `etl/src/morbirari_etl/sources/<fuente>/` implementando el `Source` protocol de
-[`sources/base.py`](etl/src/morbirari_etl/sources/base.py):
+Crea `src/sidecars/etl/src/morbirari_etl/sources/<fuente>/` implementando el `Source` protocol de
+[`sources/base.py`](src/sidecars/etl/src/morbirari_etl/sources/base.py):
 
 - **fetch**: descarga con `download`, aterriza el crudo en `raw_path(...)` y calcula su
   `sha256` (`sha256_file`). Usa `remote_fingerprint` (HEAD) + `version_from_fingerprint`
@@ -32,7 +32,7 @@ Crea `etl/src/morbirari_etl/sources/<fuente>/` implementando el `Source` protoco
 
 ## 2. Loader idempotente con procedencia
 
-En `etl/src/morbirari_etl/loaders/`:
+En `src/sidecars/etl/src/morbirari_etl/loaders/`:
 
 - `upsert_source(...)` con `name`, `license_spdx` y `attribution_text` (la atribución exacta
   que exige la fuente).
@@ -46,11 +46,12 @@ En `etl/src/morbirari_etl/loaders/`:
 ## 3. Esquema (si hace falta)
 
 Columnas/tablas nuevas = **migración Alembic** (agente `esquema-migraciones`), nunca DDL
-desde el loader. Si la web va a leer lo nuevo, actualiza los tipos de `db.ts`.
+desde el loader. Si la web va a leer lo nuevo, actualiza las consultas y los tipos de
+`MorbiRariRepository`.
 
 ## 4. Comando `mr ingest <fuente>`
 
-Añádelo en `etl/src/morbirari_etl/__main__.py` siguiendo el patrón de los existentes.
+Añádelo en `src/sidecars/etl/src/morbirari_etl/__main__.py` siguiendo el patrón de los existentes.
 Hazlo **reanudable** (`--resume`) si son muchas peticiones a una API ajena.
 
 ## 5. Tests
@@ -61,5 +62,5 @@ parse, idempotencia (dos corridas → sin cambios salvo `last_seen`) y el retiro
 ## 6. Cierre
 
 - Actualiza la tabla de fuentes del [README](README.md) y `DATA_LICENSES.md`.
-- Verifica: `cd etl && pytest` y `mr status`.
+- Verifica: `cd src/sidecars/etl && pytest` y `mr status`.
 - Pásale el agente `revisor-de-fuentes-licencias` antes de commitear.
