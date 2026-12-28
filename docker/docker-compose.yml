@@ -47,7 +47,7 @@ services:
       retries: 5
 
   app:
-    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0-8ff9798}
+    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0-4c91942}
     container_name: morbirari-app
     ports:
       - "${APP_PORT:-8088}:8081"
