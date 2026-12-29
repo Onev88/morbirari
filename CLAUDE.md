@@ -12,7 +12,7 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 
 - **ETL**: Python ≥3.12, SQLAlchemy + Alembic. Comando `mr` (`python -m morbirari_etl`).
 - **Datos**: Postgres 17 (fuente de verdad) + Meilisearch 1.11 (índice).
-- **Web**: plugins de BlockTics en `plugins/` (Java 25, plantillas Thymeleaf servidas como HTML),
+- **Web**: plugins de BlockTics en `src/plugins/` (Java 25, plantillas Thymeleaf servidas como HTML),
   con SQL de solo lectura y sin ORM.
 - **Idiomas activos**: ES, EN, FR, IT y PT (Orphanet publica 9).
 
@@ -21,7 +21,7 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 1. **Postgres es la fuente de verdad. Meilisearch es una proyección reconstruible.**
    Nunca hay escritura dual: se escribe en Postgres y se *reproyecta* a Meilisearch con
    `mr index rebuild`. Si Meilisearch cae, la búsqueda **degrada** a trigramas de Postgres
-   ([`searchFallback`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) en vez de romperse. Ese fallback está
+   ([`searchFallback`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) en vez de romperse. Ese fallback está
    probado a propósito: uno que nunca se ejecuta no funciona.
 2. **Índice propio, no federación en vivo** (ADR 0001). Las fuentes aportan *campos a una
    entidad canónica*, no documentos que compiten. No se consulta a Orphanet/otros en tiempo
@@ -49,7 +49,7 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 8. **Alembic es el dueño único del DDL.** Los plugins **nunca emiten DDL** sobre la
    base `morbirari`, ni por accidente: usan SQL de solo lectura escrito a mano (ADR 0003). No
    se mapean esas tablas con ningún ORM.
-9. **Tipos de fila a mano en [`MorbiRariRepository`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java).** No hay introspección ni
+9. **Tipos de fila a mano en [`MorbiRariRepository`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java).** No hay introspección ni
    comprobación automática entre migración y tipos: si cambia el esquema de Alembic, hay que
    actualizarlos a mano en la misma tanda. La skill `nueva-migracion` lo cubre.
 
@@ -93,7 +93,7 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
     *investiga* ≠ centro que *trata*; gen causante ≠ gen modificador. La interfaz ya los
     distingue; el contenido nuevo también debe hacerlo.
 18. **Sanitización siempre.** El HTML de las fuentes se sanea con lista blanca aunque la
-    fuente sea de confianza ([`MorbiRariSanitizer`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariSanitizer.java)). Que el origen
+    fuente sea de confianza ([`MorbiRariSanitizer`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariSanitizer.java)). Que el origen
     sea fiable no es razón para no escapar.
 19. **Avances = actividad, no noticias; imágenes esquemáticas, no clínicas** (ADR 0005). Lo
     «reciente» de una ficha es *actividad investigadora* —publicaciones (solo metadatos,

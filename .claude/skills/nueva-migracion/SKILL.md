@@ -35,7 +35,7 @@ tipos, así que la sincronización es responsabilidad tuya, en la misma tanda.
 
 5. **Sincroniza la web (si aplica).** Si cambiaste algo que la web **lee**, actualiza:
    - El tipo de fila correspondiente en
-     [`MorbiRariRepository`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)
+     [`MorbiRariRepository`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)
      (`DiseaseRow`, `LabelRow`, `ContentRow`, …).
    - La consulta SQL que lo usa.
    - Comprueba: `cd plugins && ./gradlew test`.

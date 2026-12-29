@@ -98,7 +98,7 @@ pg.finish_run(...)
 
 #### 2. Tests de la web Next.js
 
-Ya no aplica: esa web se retiró el 2026-12-26. La sustituyen los módulos de `plugins/`.
+Ya no aplica: esa web se retiró el 2026-12-26. La sustituyen los módulos de `src/plugins/`.
 
 ---
 

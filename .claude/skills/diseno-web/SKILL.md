@@ -14,9 +14,9 @@ texto y su encuadre forman parte de la finalidad prevista que lee un regulador**
   **todo** su contenido en el HTML (una sección visible a la vez) para que siga siendo
   indexable y **funcione sin JavaScript**. No escondas contenido tras carga cliente.
 - **Bilingüe de serie (ES/EN).** Ningún texto incrustado: todo en
-  `plugins/morbirari-service/src/main/resources/messages/morbirari_{lang}.properties`. Diseña para que ambos idiomas quepan (el español suele ser más largo).
+  `src/plugins/morbirari-service/src/main/resources/messages/morbirari_{lang}.properties`. Diseña para que ambos idiomas quepan (el español suele ser más largo).
 - **Tema claro/oscuro** en todo. Usa las variables CSS de las plantillas de
-  `plugins/morbirari-explorer-web/src/main/resources/templates/morbirari/public/`
+  `src/plugins/morbirari-explorer-web/src/main/resources/templates/morbirari/public/`
   (incluida la paleta ordinal `--ord-*` de bandas de frecuencia); no hardcodees colores.
 - **Solo lectura.** La web nunca escribe ni emite DDL; los datos llegan de
   `MorbiRariRepository` (SQL a mano). El diseño no asume formularios de escritura de datos clínicos.

@@ -82,5 +82,5 @@ tasks.register<Copy>("deployPlugins") {
         include("*.jar")
         exclude("*-plain.jar")
     }
-    into(layout.projectDirectory.dir("../deploy/plugins/enabled"))
+    into(layout.projectDirectory.dir("../../deploy/plugins/enabled"))
 }

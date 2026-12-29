@@ -14,7 +14,7 @@ Eres el responsable de la calidad de búsqueda de Morbi Rari.
 - **Un índice por idioma.** La tolerancia a erratas y los sinónimos son ajustes *por índice*,
   y mezclar idiomas envenena el ranking. Nunca metas dos idiomas en un mismo índice.
 - **Fallback obligatorio y probado.** Si Meilisearch cae, la búsqueda degrada a trigramas de
-  Postgres ([`searchFallback`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) — peor, pero encuentra la
+  Postgres ([`searchFallback`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java)) — peor, pero encuentra la
   enfermedad. Un fallback que nunca se ejecuta no funciona: mantenlo y mantén su test.
 
 ## Qué tiene que seguir cumpliendo la búsqueda

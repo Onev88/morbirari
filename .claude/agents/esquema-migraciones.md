@@ -13,9 +13,9 @@ Eres el responsable del esquema de Morbi Rari. El esquema tiene **un solo dueño
 - **Los plugins de BlockTics nunca emiten DDL** sobre la base `morbirari` (ADR 0003). Usan SQL
   de solo lectura escrito a mano; no se mapea ningún ORM (JPA con `ddl-auto` estaría a una
   propiedad de romper esta regla). Si ves `@Entity` o migraciones Flyway sobre estas tablas
-  en `plugins/`, es un hallazgo.
+  en `src/plugins/`, es un hallazgo.
 - **Sin introspección.** Los tipos de fila de la web están **a mano** en
-  [`MorbiRariRepository`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java) (`DiseaseRow`, `LabelRow`, `ContentRow`, …). No hay
+  [`MorbiRariRepository`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariRepository.java) (`DiseaseRow`, `LabelRow`, `ContentRow`, …). No hay
   comprobación automática entre migración y tipos: **si cambias una columna que la web lee,
   actualizas su consulta y su tipo en la misma tanda.** Es la consecuencia asumida de no tener
   ORM; no la dejes desincronizada.

@@ -25,7 +25,7 @@ El ETL necesita `DATABASE_URL` y `MEILI_MASTER_KEY` en el entorno: ver «Puesta 
 ## Dónde vive cada cosa
 
 - `src/sidecars/etl/` — pipeline Python (fuentes, loaders, indexadores, migraciones Alembic).
-- `plugins/` — módulos de BlockTics (Java 25). La web pública está en `morbirari-explorer-web`
+- `src/plugins/` — módulos de BlockTics (Java 25). La web pública está en `morbirari-explorer-web`
   y la lectura de datos, con SQL a mano, en `morbirari-service`.
 - `docker/` y `deploy/` — contenedores, initializer y módulos compilados.
 - `docs/adr/` — decisiones de fondo. `DATA_LICENSES.md` — licencias por fuente.

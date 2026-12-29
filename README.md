@@ -156,8 +156,8 @@ el modo español mostraría los signos clínicos en inglés.
 
 Orphanet publica en 9 idiomas (`cs, nl, en, fr, de, it, pl, pt, es`). Para activar uno:
 
-1. Añadirlo a `supportedLocales` en [`MorbiRariProperties`](plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariProperties.java) y a `MORBIRARI_LANGS` del ETL
-2. Crear `plugins/morbirari-service/src/main/resources/messages/morbirari_{lang}.properties`
+1. Añadirlo a `supportedLocales` en [`MorbiRariProperties`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariProperties.java) y a `MORBIRARI_LANGS` del ETL
+2. Crear `src/plugins/morbirari-service/src/main/resources/messages/morbirari_{lang}.properties`
 3. `mr ingest orphanet --lang {lang} && mr index rebuild --lang {lang}`
 
 No hay que tocar el modelo de datos: el multiidioma no se construye, se ingiere.

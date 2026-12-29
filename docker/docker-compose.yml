@@ -82,8 +82,8 @@ services:
     volumes:
       - ../deploy/extensions:/app/extensions:ro
       - ../deploy/plugins:/app/plugins
-      - ../deploy/static:/app/static:ro
-      - ../deploy/initializer:/app/initializer:ro
+      - ../src/static:/app/static:ro
+      - ../src/initializer:/app/initializer:ro
       - morbirari_media_data:/app/media
     depends_on:
       postgres:

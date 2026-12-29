@@ -43,4 +43,4 @@ deploy/extensions/*.jar
 deploy/plugins/**/*.jar
 
 # Caché local de Gradle del build de plugins
-plugins/.gradle/
+src/plugins/.gradle/
