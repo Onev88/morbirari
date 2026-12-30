@@ -1,45 +1,79 @@
-﻿name: morbi-rari-blocktics
+# Uso, desde la raíz del proyecto:
+#   docker compose -f docker/docker-compose.yml --profile setup run --rm secrets   # una sola vez
+#   docker compose -f docker/docker-compose.yml up -d
+# Respaldar, restaurar y desplegar: scripts/respaldar.sh, scripts/restaurar.sh y scripts/desplegar.sh
+name: ${PROJECT_NAME:-morbi-rari-blocktics}
+
+# Sin límite, los registros de los contenedores crecen hasta llenar el disco
+x-registros: &registros
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: morbirari-core-postgres
+    restart: unless-stopped
+    mem_limit: ${POSTGRES_MEMORY:-512m}
+    logging: *registros
     environment:
-      POSTGRES_DB: morbirari_core
-      POSTGRES_USER: blocktics
+      POSTGRES_DB: ${POSTGRES_DB:-morbirari_core}
+      POSTGRES_USER: ${POSTGRES_USER:-blocktics}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
+    # El ETL se ejecuta en este equipo: nunca abierto a la red
     ports:
-      - "${PG_PORT:-5436}:5432"
+      - "127.0.0.1:${PG_PORT:-5436}:5432"
     volumes:
-      - morbirari_core_pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U blocktics -d morbirari_core"]
+      # Por la red: durante la primera instalación solo responde por el socket y después se reinicia
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-blocktics} -d ${POSTGRES_DB:-morbirari_core}"]
       interval: 5s
       timeout: 3s
       retries: 5
 
   redis:
     image: redis:8-alpine
-    container_name: morbirari-core-redis
+    restart: unless-stopped
+    mem_limit: ${REDIS_MEMORY:-256m}
+    logging: *registros
     command: redis-server --appendonly yes
     volumes:
-      - morbirari_core_redisdata:/data
+      - redis_data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 5
 
+  # Documentos, imágenes y videos: SeaweedFS (Apache 2.0, compatible S3) sin puertos públicos.
+  # Credenciales: las crea el servicio secrets
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -s3 -s3.config=/etc/seaweedfs/s3.json
+    restart: unless-stopped
+    mem_limit: ${MEDIA_MEMORY:-512m}
+    logging: *registros
+    volumes:
+      - media_s3_data:/data
+      - ./secrets/seaweedfs-s3.json:/etc/seaweedfs/s3.json:ro
+
+  # Buscador tolerante a erratas; el índice se puede reconstruir con el ETL
   meilisearch:
     image: getmeili/meilisearch:v1.11
-    container_name: morbirari-blocktics-meilisearch
+    restart: unless-stopped
+    mem_limit: ${MEILI_MEMORY:-1g}
+    logging: *registros
     environment:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?define MEILI_MASTER_KEY en docker/.env}
-      MEILI_ENV: development
+      MEILI_ENV: ${MEILI_ENV:-production}
+      MEILI_NO_ANALYTICS: "true"
+    # El ETL se ejecuta en este equipo: nunca abierto a la red
     ports:
-      - "${MEILI_PORT:-7700}:7700"
+      - "127.0.0.1:${MEILI_PORT:-7700}:7700"
     volumes:
-      - morbirari_meilidata:/meili_data
+      - meili_data:/meili_data
     healthcheck:
       test: ["CMD", "meilisearch", "--help"]
       interval: 5s
@@ -47,63 +81,92 @@ services:
       retries: 5
 
   app:
-    image: ${BLOCKTICS_CORE_IMAGE:-blocktics/core:2.0.0-0ba4e38}
-    container_name: morbirari-app
+    image: ${BLOCKTICS_CORE_IMAGE:-ghcr.io/blocktics/core:2.0.0}
+    mem_limit: ${APP_MEMORY:-1536m}
+    logging: *registros
+    # Solo desde este equipo: en un servidor, a internet sale el proxy HTTPS. Docker se salta el firewall, por eso va aquí
     ports:
-      - "${APP_PORT:-8088}:8081"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8088}:8081"
     environment:
-      SPRING_PROFILES_ACTIVE: dev
+      # La memoria de Java sale del límite del contenedor
+      JAVA_OPTS: ${JAVA_OPTS:--XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      # Propia de cada proyecto: en localhost, dos portales con la misma cookie se cierran la sesión entre sí
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-BT_SID_MORBIRARI}
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/morbirari_core
-      SPRING_DATASOURCE_USERNAME: blocktics
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-morbirari_core}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-blocktics}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
       SPRING_REDIS_HOST: redis
       SPRING_REDIS_PORT: 6379
-      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: "classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:/app/static/"
-      BLOCKTICS_BOOTSTRAP_SEED_DEV_DATA: "false"
-      BLOCKTICS_INITIALIZER_HEADLESS: "true"
-      BLOCKTICS_INITIALIZER_DIR: /app/initializer
-      BLOCKTICS_INITIALIZER_DOMAIN: morbirari.local
-      BLOCKTICS_INITIALIZER_ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      BLOCKTICS_INITIALIZER_ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@morbirari.local}
-      BLOCKTICS_INITIALIZER_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?define ADMIN_PASSWORD en docker/.env}
-      BLOCKTICS_MEDIA_STORAGE: disk
-      BLOCKTICS_MEDIA_DIR: /app/media
+      # src/static (escrito a mano) y deploy/static (frontend compilado) se sirven bajo la misma dirección
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: "classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:/app/static/,file:/app/static-build/"
+      # Firma de los JWT: obligatoria en producción
+      JWT_PRIVATE_KEY_PATH: /app/secrets/jwt-private.pem
+      JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:-principal}
+      JWT_ISSUER: ${JWT_ISSUER:-morbi-rari-blocktics}
       BLOCKTICS_FEATURE_CMS_ENABLED: "true"
       BLOCKTICS_FEATURE_WORKFLOWS_ENABLED: "false"
-      # Base de datos morbirari migrada al nuevo contenedor Postgres + Meilisearch integrado
+      # Catálogo de enfermedades: otra base en el mismo PostgreSQL, y su buscador
       BLOCKTICS_MORBIRARI_SCHEMA: public
       BLOCKTICS_MORBIRARI_DATASOURCE_URL: jdbc:postgresql://postgres:5432/morbirari
-      BLOCKTICS_MORBIRARI_DATASOURCE_USERNAME: blocktics
+      BLOCKTICS_MORBIRARI_DATASOURCE_USERNAME: ${POSTGRES_USER:-blocktics}
       BLOCKTICS_MORBIRARI_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD en docker/.env}
       BLOCKTICS_MORBIRARI_MEILI_ENABLED: "true"
       BLOCKTICS_MORBIRARI_MEILI_URL: http://meilisearch:7700
       BLOCKTICS_MORBIRARI_MEILI_API_KEY: ${MEILI_MASTER_KEY:?define MEILI_MASTER_KEY en docker/.env}
+      BLOCKTICS_BOOTSTRAP_SEED_DEV_DATA: "false"
+      # Clave que oculta las IP guardadas por chat y feedback (openssl rand -base64 32). Sin ella se genera una en Redis
+      BLOCKTICS_IP_HASH_KEY: ${BLOCKTICS_IP_HASH_KEY:-}
+      BLOCKTICS_INITIALIZER_HEADLESS: ${BLOCKTICS_INITIALIZER_HEADLESS:-true}
+      BLOCKTICS_INITIALIZER_DIR: /app/initializer
+      BLOCKTICS_INITIALIZER_DOMAIN: ${BLOCKTICS_INITIALIZER_DOMAIN:-morbirari.local}
+      BLOCKTICS_INITIALIZER_ADMIN_USERNAME: ${BLOCKTICS_INITIALIZER_ADMIN_USERNAME:-admin}
+      BLOCKTICS_INITIALIZER_ADMIN_EMAIL: ${BLOCKTICS_INITIALIZER_ADMIN_EMAIL:-admin@morbirari.local}
+      BLOCKTICS_INITIALIZER_ADMIN_PASSWORD: ${BLOCKTICS_INITIALIZER_ADMIN_PASSWORD:?define BLOCKTICS_INITIALIZER_ADMIN_PASSWORD en docker/.env}
+      # Almacenamiento unificado de documentos, imágenes y videos en SeaweedFS (ADR-0059)
+      BLOCKTICS_MEDIA_STORAGE: ${BLOCKTICS_MEDIA_STORAGE:-s3}
+      BLOCKTICS_MEDIA_S3_ENDPOINT: ${BLOCKTICS_MEDIA_S3_ENDPOINT:-http://seaweedfs:8333}
+      BLOCKTICS_MEDIA_S3_BUCKET: ${BLOCKTICS_MEDIA_S3_BUCKET:-blocktics-media}
+      BLOCKTICS_MEDIA_S3_ACCESS_KEY: ${BLOCKTICS_MEDIA_S3_ACCESS_KEY:-blocktics-media}
+      BLOCKTICS_MEDIA_S3_SECRET_KEY_FILE: /app/secrets/media-s3-secret-key
     volumes:
-      - ../deploy/extensions:/app/extensions:ro
-      - ../deploy/plugins:/app/plugins
-      - ../src/static:/app/static:ro
+      # Fuentes
       - ../src/initializer:/app/initializer:ro
-      - morbirari_media_data:/app/media
+      - ../src/static:/app/static:ro
+      - ../src/config:/app/config:ro
+      # Compilados
+      - ../deploy/plugins:/app/plugins
+      - ../deploy/extensions:/app/extensions:ro
+      - ../deploy/static:/app/static-build:ro
+      - ./secrets:/app/secrets:ro
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      seaweedfs:
+        condition: service_started
       meilisearch:
         condition: service_started
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 6
-      start_period: 35s
+    restart: unless-stopped
 
+  # Crea las claves de docker/secrets/ y las carpetas de deploy/ la primera vez; no se enciende con "up"
+  secrets:
+    image: ${BLOCKTICS_CORE_IMAGE:-ghcr.io/blocktics/core:2.0.0}
+    profiles: [setup]
+    user: root
+    network_mode: none
+    entrypoint: ["sh", "/scripts/create-secrets.sh"]
+    environment:
+      MEDIA_ACCESS_KEY: ${BLOCKTICS_MEDIA_S3_ACCESS_KEY:-blocktics-media}
+    volumes:
+      - ../scripts:/scripts:ro
+      - ./secrets:/secrets
+      - ../deploy:/deploy
+
+# Lo único que no se puede volver a crear: postgres_data, media_s3_data, docker/.env y docker/secrets/
 volumes:
-  morbirari_core_pgdata:
-  morbirari_core_redisdata:
-  morbirari_media_data:
-  morbirari_meilidata:
-    external: true
-    name: morbirari_meilidata
-
+  postgres_data:   # base de datos (se respalda)
+  media_s3_data:   # imágenes y documentos (se respalda)
+  meili_data:      # índice del buscador (se respalda)
+  redis_data:      # sesiones y caché (no se respalda)

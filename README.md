@@ -87,10 +87,10 @@ cp docker/.env.example docker/.env
 # 2. Módulos web
 (cd plugins && ./gradlew test deployPlugins)
 
-# 3. Contenedores (solo la primera vez: volumen del índice y base del catálogo)
-docker volume create morbirari_meilidata
+# 3. Claves de los servicios, contenedores y, solo la primera vez, la base del catálogo
+docker compose -f docker/docker-compose.yml --profile setup run --rm secrets
 docker compose -f docker/docker-compose.yml up -d
-docker exec morbirari-core-postgres createdb -U blocktics morbirari
+docker compose -f docker/docker-compose.yml exec postgres createdb -U blocktics morbirari
 
 # 4. ETL: usa las claves de docker/.env
 cd src/sidecars/etl
@@ -109,6 +109,22 @@ python -m venv .venv
 ```
 
 Abrir http://localhost:8088/mr/es y buscar `fibrosis quistica`.
+
+## Respaldar, restaurar y desplegar
+
+En Windows, desde Git Bash:
+
+```bash
+bash scripts/respaldar.sh                       # crea docker/backups/<fecha>/
+bash scripts/restaurar.sh docker/backups/<fecha>
+bash scripts/desplegar.sh empaquetar            # paquete para el servidor, sin claves ni datos
+bash scripts/desplegar.sh <paquete.tgz>         # en el servidor
+bash scripts/desplegar.sh 2.0.1                 # cambiar la versión de BlockTics
+```
+
+Lo que se respalda: volúmenes `postgres_data` (bases `morbirari_core` y `morbirari`), `media_s3_data` y
+`meili_data`, `docker/.env`, `docker/secrets/` y `deploy/`. Los respaldos
+contienen datos personales y claves: no se comparten ni se suben a git.
 
 ## Comandos
 

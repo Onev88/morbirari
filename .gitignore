@@ -39,6 +39,8 @@ Thumbs.db
 docker/.env
 docker/secrets/
 docker/backups/
+docker/respaldo/
+deploy/.paquete
 deploy/extensions/*.jar
 deploy/plugins/**/*.jar
 
