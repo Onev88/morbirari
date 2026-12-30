@@ -61,7 +61,8 @@ main() {
   done
 
   ENCENDER=1
-  "${C[@]}" stop app >/dev/null 2>&1
+  # Todos menos la base: un servicio propio del proyecto también puede estar conectado a ella
+  for v in $("${C[@]}" ps --services | tr -d '\r'); do [ "$v" = postgres ] || "${C[@]}" stop "$v" >/dev/null 2>&1; done
   if [ -n "$tenia" ]; then
     paso "Respaldar el estado actual"
     SOLO_CREAR=1 SUFIJO=-antes-de-restaurar bash scripts/respaldar.sh

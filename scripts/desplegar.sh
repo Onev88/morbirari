@@ -11,15 +11,26 @@ set -euo pipefail
 # shellcheck source=comun.sh
 . "$(dirname "${BASH_SOURCE[0]}")/comun.sh"
 LISTA=deploy/.paquete   # archivos que trajo el último paquete
+# Otras rutas que necesita el servidor, una por línea, por ejemplo el código de un servicio propio que se compila allí
+EXTRA=()
+if [ -f docker/paquete.txt ]; then
+  while IFS= read -r x; do
+    case "$x" in ''|'#'*) ;; /*|*..*) falla "ruta no válida en docker/paquete.txt: $x" ;; *) EXTRA+=("$x") ;; esac
+  done < <(tr -d '\r' < docker/paquete.txt)
+fi
+# Solo se borra lo que puede traer un paquete; nunca claves ni respaldos
+borrable() {
+  case "$1" in ''|/*|*..*|docker/.env|docker/secrets/*|docker/backups/*|docker/respaldo/*) return 1 ;; */*|*.*) return 0 ;; *) return 1 ;; esac
+}
 
 empaquetar() {
   local destino lista
   mkdir -p build deploy; destino="build/$P-$(date +%Y%m%d-%H%M%S).tgz"; lista=$(mktemp)
   {
     if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-      git -c core.quotepath=off ls-files -co --exclude-standard -- src docker scripts
+      git -c core.quotepath=off ls-files -co --exclude-standard -- src docker scripts ${EXTRA[@]+"${EXTRA[@]}"}
     else
-      find src docker scripts -type f -not -path '*/node_modules/*' -not -path '*/build/*' -not -path '*/.gradle/*'
+      find src docker scripts ${EXTRA[@]+"${EXTRA[@]}"} -type f -not -path '*/node_modules/*' -not -path '*/build/*' -not -path '*/.gradle/*'
     fi
     find deploy/plugins deploy/extensions deploy/static -type f 2>/dev/null || true
   } | grep -vE '^docker/(secrets|backups|respaldo)/|(^|/)\.env$' | sort -u | while IFS= read -r f; do [ ! -f "$f" ] || printf '%s\n' "$f"; done > "$lista"
@@ -38,13 +49,13 @@ aplicar_paquete() { # quita lo que trajo el paquete anterior y ya no está; lo i
   [ ! -f "$LISTA" ] || cp "$LISTA" "$antes"
   (umask 022; tar xzpf "$paquete")   # la aplicación, con otro usuario, debe poder leer estos archivos
   sort "$antes" | comm -23 - <(sort "$LISTA") | while IFS= read -r f; do
-    case "$f" in /*|*..*) ;; src/*|docker/*|scripts/*|deploy/*) rm -f -- "$f" ;; esac
+    if borrable "$f"; then rm -f -- "$f"; fi
   done
   rm -f "$antes"
 }
 
 encender() {
-  "${C[@]}" --profile setup run --rm secrets >/dev/null && "${C[@]}" up -d && "${C[@]}" up -d --no-deps --force-recreate app && app_sana
+  "${C[@]}" --profile setup run --rm secrets >/dev/null && "${C[@]}" up -d --build && "${C[@]}" up -d --no-deps --force-recreate app && app_sana
 }
 
 main() {
@@ -80,7 +91,9 @@ main() {
   if [ -f "$que" ]; then
     "${C[@]}" stop app >/dev/null 2>&1
     previo="docker/backups/.previo.tgz"
-    tar czf "$previo" --exclude=docker/secrets --exclude=docker/backups --exclude=docker/respaldo --exclude=docker/.env src docker scripts deploy
+    local x previos=(src docker scripts deploy)
+    for x in ${EXTRA[@]+"${EXTRA[@]}"}; do [ ! -e "$x" ] || previos+=("$x"); done
+    tar czf "$previo" --exclude=docker/secrets --exclude=docker/backups --exclude=docker/respaldo --exclude=docker/.env --exclude=node_modules "${previos[@]}"
     aplicar_paquete "$que"
   fi
   [ -z "$nueva" ] || poner_imagen "$nueva"
@@ -97,7 +110,7 @@ main() {
   if [ -n "$previo" ]; then
     "${C[@]}" stop app >/dev/null 2>&1
     # Lo que añadió el paquete se quita con la misma lista
-    while IFS= read -r f; do case "$f" in src/*|docker/*|scripts/*|deploy/*) rm -f -- "$f" ;; esac; done < "$LISTA"
+    while IFS= read -r f; do if borrable "$f"; then rm -f -- "$f"; fi; done < "$LISTA"
     rm -f "$LISTA"; tar xzpf "$previo"; rm -f "$previo"
   fi
   [ -z "$nueva" ] || poner_imagen "$anterior"
