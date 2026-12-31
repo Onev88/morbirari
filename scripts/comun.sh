@@ -14,7 +14,19 @@ falla() { echo "ERROR: $*" >&2; exit 1; }
 paso() { printf '\n== %s\n' "$*"; }
 valor() { [ ! -f docker/.env ] || sed -n "s/^$1=//p" docker/.env 2>/dev/null | tail -1 | tr -d '\r"'; }
 
+# Docker no enciende un contenedor con más procesadores de los que hay: en un servidor más pequeño, el límite baja
+ajustar_cpus() {
+  local n par v x
+  n=$(docker info --format '{{.NCPU}}' 2>/dev/null | tr -d '\r') || return 0
+  [[ "$n" =~ ^[1-9][0-9]*$ ]] || return 0
+  for par in APP_CPUS=2 POSTGRES_CPUS=1 MEDIA_CPUS=1 REDIS_CPUS=0.5; do
+    v=${par%%=*}; x=${!v:-$(valor "$v")}
+    if awk -v x="${x:-${par#*=}}" -v n="$n" 'BEGIN{exit !(x+0 > n+0)}'; then export "$v=$n"; fi
+  done
+}
+
 proyecto() {
+  ajustar_cpus
   "${C[@]}" config --quiet || falla "docker/docker-compose.yml o docker/.env tienen un error"
   P=$("${C[@]}" config | sed -n 's/^name: //p' | tr -d '\r"')
   [ -n "$P" ] || falla "el proyecto no tiene nombre en Docker"
@@ -45,6 +57,7 @@ volumenes() {
 # El código no cuenta: no crece solo, y recorrer sus dependencias tarda minutos
 ocupado() {
   local v x d m
+  # du avisa como error si un archivo se borra mientras mide, aunque el total sirva
   m=$(du -sm docker/backups 2>/dev/null | cut -f1) || true
   echo "${m:-0} respaldos"
   m=$(du -sm deploy 2>/dev/null | cut -f1) || true
@@ -53,9 +66,9 @@ ocupado() {
     x=$(volumen "$v")
     d=$(docker volume inspect "$x" --format '{{.Mountpoint}}' 2>/dev/null | tr -d '\r') || continue
     # En Docker Desktop, o sin ser root, la carpeta del volumen no se ve desde aquí
-    if [ -r "$d" ]; then m=$(du -sm "$d" | cut -f1)
-    else m=$(docker run --rm --network none --entrypoint du -v "$x:/d:ro" "$(imagen_postgres)" -sm /d < /dev/null | cut -f1); fi
-    echo "$m $v"
+    if [ -r "$d" ]; then m=$(du -sm "$d" 2>/dev/null | cut -f1) || true
+    else m=$(docker run --rm --network none --entrypoint du -v "$x:/d:ro" "$(imagen_postgres)" -sm /d < /dev/null 2>/dev/null | cut -f1) || true; fi
+    if [ -n "$m" ]; then echo "$m $v"; else echo "AVISO: no se pudo medir $v" >&2; fi
   done
 }
 
