@@ -15,6 +15,8 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    cpus: ${POSTGRES_CPUS:-1}
+    pids_limit: 256
     mem_limit: ${POSTGRES_MEMORY:-512m}
     logging: *registros
     environment:
@@ -36,6 +38,8 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    cpus: ${REDIS_CPUS:-0.5}
+    pids_limit: 128
     mem_limit: ${REDIS_MEMORY:-256m}
     logging: *registros
     command: redis-server --appendonly yes
@@ -53,6 +57,8 @@ services:
     image: chrislusf/seaweedfs:4.58
     command: server -dir=/data -ip=seaweedfs -ip.bind=0.0.0.0 -master.volumeSizeLimitMB=1024 -s3 -s3.config=/etc/seaweedfs/s3.json
     restart: unless-stopped
+    cpus: ${MEDIA_CPUS:-1}
+    pids_limit: 256
     mem_limit: ${MEDIA_MEMORY:-512m}
     logging: *registros
     volumes:
@@ -63,6 +69,8 @@ services:
   meilisearch:
     image: getmeili/meilisearch:v1.11
     restart: unless-stopped
+    cpus: ${MEILI_CPUS:-1}
+    pids_limit: 256
     mem_limit: ${MEILI_MEMORY:-1g}
     logging: *registros
     environment:
@@ -82,6 +90,8 @@ services:
 
   app:
     image: ${BLOCKTICS_CORE_IMAGE:-ghcr.io/blocktics/core:2.0.0}
+    cpus: ${APP_CPUS:-2}
+    pids_limit: 512
     mem_limit: ${APP_MEMORY:-1536m}
     logging: *registros
     # Solo desde este equipo: en un servidor, a internet sale el proxy HTTPS. Docker se salta el firewall, por eso va aquí
