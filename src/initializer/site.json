@@ -27,6 +27,12 @@
     "cardStyle": "flat",
     "borderRadius": "lg",
     "footerLayout": "minimal",
-    "footerTone": "light"
+    "footerTone": "light",
+    "colorScheme": "light",
+    "colorSchemeToggle": true,
+    "darkSurfaceColor": "#12181d",
+    "darkCardColor": "#1b242b",
+    "darkTextColor": "#e6ebef",
+    "customCss": "/* Modo oscuro */\nhtml.dark #main-content-canvas [style*=\"background:#fbfbfa\"] { background: transparent !important; }\nhtml.dark #main-content-canvas [style*=\"background:#fff;\"] { background: var(--bt-card) !important; }\nhtml.dark #main-content-canvas [style*=\"border:1px solid #e3e3e0\"] { border-color: #32404a !important; }\nhtml.dark #main-content-canvas [style*=\"border-bottom:1px solid #ececea\"], html.dark #main-content-canvas [style*=\"border-bottom:2px solid #e3e3e0\"] { border-bottom-color: #2c3842 !important; }\nhtml.dark #main-content-canvas [style*=\"color:#1a1a1a\"] { color: var(--bt-text) !important; }\nhtml.dark #main-content-canvas [style*=\"color:#5f6368\"] { color: #a7b3bd !important; }\nhtml.dark #main-content-canvas [style*=\"color:#1a5f7a\"] { color: #7fc3dd !important; }\nhtml.dark #main-content-canvas [style*=\"background:#e8f1f5\"] { background: #1f3a47 !important; }\nhtml.dark #main-content-canvas [style*=\"background:#fff8e6\"] { background: #2e2817 !important; border-color: #5c4d25 !important; color: #ecd9a4 !important; }\nhtml.dark :is(.bt-chrome, .bt-chrome *, #main-content-canvas *):is(.text-brand-700, .text-brand-800) { color: #8fcbe2 !important; }\nhtml.dark #main-content-canvas :is(input, select) { background: #10171d !important; border-color: #3d4c57 !important; color: var(--bt-text) !important; }"
   }
 }
