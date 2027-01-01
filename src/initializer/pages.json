@@ -17,6 +17,14 @@
         "slots": [
           [
             {
+              "type": "content",
+              "contentSlug": "aviso-medico"
+            },
+            {
+              "type": "content",
+              "contentSlug": "encabezado-inicio"
+            },
+            {
               "type": "widget",
               "widgetCode": "morbirari-explorer",
               "title": "Morbi Rari — Buscador de Enfermedades Raras",
@@ -24,7 +32,8 @@
               "config": {
                 "lang": "es",
                 "showRecentUpdates": true,
-                "showPhenotypeFilter": true
+                "showPhenotypeFilter": true,
+                "showDisclaimer": false
               }
             }
           ]
@@ -49,6 +58,10 @@
         "cardChrome": "transparent",
         "slots": [
           [
+            {
+              "type": "content",
+              "contentSlug": "encabezado-organizaciones"
+            },
             {
               "type": "widget",
               "widgetCode": "morbirari-organizations",
@@ -78,6 +91,10 @@
         "cardChrome": "transparent",
         "slots": [
           [
+            {
+              "type": "content",
+              "contentSlug": "encabezado-fuentes"
+            },
             {
               "type": "widget",
               "widgetCode": "morbirari-sources",
@@ -110,13 +127,12 @@
         "slots": [
           [
             {
-              "type": "widget",
-              "widgetCode": "morbirari-disclaimer",
-              "title": "Aviso Médico y Alcance Regulatorio",
-              "category": "Referencia Médica",
-              "config": {
-                "lang": "es"
-              }
+              "type": "content",
+              "contentSlug": "aviso-medico"
+            },
+            {
+              "type": "content",
+              "contentSlug": "alcance-y-principios"
             }
           ]
         ]

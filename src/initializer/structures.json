@@ -1,0 +1,36 @@
+[
+  {
+    "code": "aviso",
+    "name": "Aviso",
+    "description": "Recuadro de aviso. Uno solo se puede mostrar en varias páginas.",
+    "global": false,
+    "fields": [
+      {
+        "name": "texto",
+        "label": "Texto del aviso",
+        "type": "textarea",
+        "required": true
+      }
+    ]
+  },
+  {
+    "code": "encabezado",
+    "name": "Encabezado",
+    "description": "Título y texto de una página. El texto es opcional.",
+    "global": false,
+    "fields": [
+      {
+        "name": "titulo",
+        "label": "Título que se ve en la página",
+        "type": "text",
+        "required": true
+      },
+      {
+        "name": "texto",
+        "label": "Texto",
+        "type": "richtext",
+        "required": false
+      }
+    ]
+  }
+]

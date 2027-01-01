@@ -29,6 +29,9 @@ import java.util.Map;
 @ConditionalOnBean({MorbiRariSearchService.class, MorbiRariCatalogService.class})
 public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
 
+    private static final String SUMMARY = "Referencia abierta sobre enfermedades raras — {enfermedades} enfermedades activas"
+            + " · {fuentes} fuentes · {ingestas} ingestas verificadas.";
+
     private final MorbiRariSearchService searchService;
     private final MorbiRariCatalogService catalogService;
     private final MorbiRariI18nService i18n;
@@ -52,22 +55,19 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
     public List<PageWidgetDefinition> definitions() {
         Map<String, Object> defaults = new LinkedHashMap<>();
         defaults.put("lang", "es");
+        defaults.put("resumen", SUMMARY);
+        defaults.put("showDisclaimer", true);
         defaults.put("showRecentUpdates", true);
         defaults.put("showPhenotypeFilter", true);
 
         String template = """
-                <div style="background:#fbfbfa;color:#1a1a1a;padding:1.25rem 0;">
-                  <div style="background:#fff8e6;border:1px solid #e6d5a8;color:#6b4e16;border-radius:8px;padding:0.75rem 1rem;font-size:0.86rem;margin-bottom:1.5rem;">
+                <div class="mr-marco mr-explorador" style="background:#fbfbfa;color:#1a1a1a;padding:1.25rem 0;">
+                  {{#if showDisclaimer}}
+                  <div role="note" style="background:#fff8e6;border:1px solid #e6d5a8;color:#6b4e16;border-radius:8px;padding:0.75rem 1rem;font-size:0.86rem;margin-bottom:1.5rem;">
                     {{disclaimer}}
                   </div>
-                  <div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:1rem;margin-bottom:1.25rem;">
-                    <div>
-                      <h1 style="font-size:2rem;font-weight:800;color:#1a1a1a;margin:0;">Morbi Rari</h1>
-                      <p style="color:#5f6368;margin:0.35rem 0 0;font-size:0.96rem;">
-                        Referencia abierta sobre enfermedades raras — {{activeDiseases}} enfermedades activas · {{totalSources}} fuentes · {{totalIngestRuns}} ingestas verificadas.
-                      </p>
-                    </div>
-                  </div>
+                  {{/if}}
+                  <p style="color:#5f6368;margin:0.35rem 0 1.25rem;font-size:0.96rem;">{{resumen}}</p>
                   <form method="get" action="" role="search" style="display:flex;gap:0.5rem;flex-wrap:wrap;background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:0.85rem;margin-bottom:1.25rem;">
                     <input type="search" name="q" value="{{query}}" placeholder="{{placeholder}}"
                            style="flex:1;min-width:240px;padding:0.7rem 0.95rem;border:1px solid #d4d4d0;border-radius:8px;font-size:0.98rem;"/>
@@ -136,6 +136,8 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
                 defaults,
                 List.of(
                         ConfigField.select("lang", "Idioma por defecto", List.of("es", "en", "fr", "it", "pt")),
+                        ConfigField.textarea("resumen", "Texto del conteo", SUMMARY),
+                        ConfigField.bool("showDisclaimer", "Mostrar el aviso médico (quítalo solo si la página ya lo muestra como contenido)"),
                         ConfigField.bool("showRecentUpdates", "Mostrar ensayos y designaciones recientes"),
                         ConfigField.bool("showPhenotypeFilter", "Mostrar filtro booleano por fenotipos HPO")
                 ),
@@ -147,9 +149,8 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
     @Override
     public void enrichContext(String widgetCode, PageWidgetRenderContext ctx, Map<String, Object> out) {
         if (!"morbirari-explorer".equals(widgetCode)) return;
-        String lang = i18n.normalizeLocale(ctx.queryParam("lang").isEmpty()
-                ? ctx.configString("lang", "es")
-                : ctx.queryParam("lang"));
+        String pageLang = i18n.normalizeLocale(ctx.configString("lang", "es"));
+        String lang = ctx.queryParam("lang").isEmpty() ? pageLang : i18n.normalizeLocale(ctx.queryParam("lang"));
         String query = ctx.queryParam("q");
         String hpo = ctx.queryParam("hpo");
 
@@ -160,6 +161,8 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
         out.put("query", query);
         out.put("hpo", hpo);
         out.put("hasSearch", !query.isEmpty() || !hpo.isEmpty());
+        // El aviso editable de la página está en su idioma: quien pide otro lo recibe también en el suyo
+        out.put("showDisclaimer", !"false".equals(ctx.configString("showDisclaimer", "true")) || !lang.equals(pageLang));
         out.put("disclaimer", msg.get("disclaimer.text"));
         out.put("placeholder", msg.get("search.placeholder"));
         out.put("searchButton", msg.get("search.button"));
@@ -168,6 +171,10 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
         out.put("activeDiseases", stats.activeDiseases());
         out.put("totalSources", stats.totalSources());
         out.put("totalIngestRuns", stats.totalIngestRuns());
+        out.put("resumen", ctx.configString("resumen", SUMMARY)
+                .replace("{enfermedades}", String.valueOf(stats.activeDiseases()))
+                .replace("{fuentes}", String.valueOf(stats.totalSources()))
+                .replace("{ingestas}", String.valueOf(stats.totalIngestRuns())));
 
         if (!hpo.isEmpty()) {
             List<String> hpoIds = Arrays.stream(hpo.split("[,\\s]+")).filter(s -> !s.isBlank()).toList();

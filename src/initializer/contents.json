@@ -1,0 +1,78 @@
+[
+  {
+    "slug": "aviso-medico",
+    "title": "Aviso médico",
+    "category": "Textos de página",
+    "structureCode": "aviso",
+    "templateCode": "mr-aviso",
+    "data": {
+      "texto": "Aviso: Morbi Rari es una obra de referencia informativa. No ofrece diagnóstico ni consejo médico. Consulte siempre con un profesional de la salud."
+    },
+    "translations": {
+      "en": {
+        "data": {
+          "texto": "Notice: Morbi Rari is an informational reference work. It does not diagnose or provide medical advice. Always consult a qualified healthcare professional."
+        }
+      },
+      "fr": {
+        "data": {
+          "texto": "Avertissement : Morbi Rari est un ouvrage de référence informatif. Il ne fournit ni diagnostic ni avis médical. Consultez toujours un professionnel de santé."
+        }
+      },
+      "it": {
+        "data": {
+          "texto": "Avviso: Morbi Rari è un'opera di riferimento informativa. Non fornisce diagnosi né consulenza medica. Rivolgersi sempre a un professionista sanitario."
+        }
+      },
+      "pt": {
+        "data": {
+          "texto": "Aviso: Morbi Rari é uma obra de referência informativa. Não realiza diagnóstico nem oferece aconselhamento médico. Consulte sempre um profissional de saúde."
+        }
+      }
+    }
+  },
+  {
+    "slug": "encabezado-inicio",
+    "title": "Encabezado de Inicio",
+    "category": "Textos de página",
+    "structureCode": "encabezado",
+    "templateCode": "mr-portada",
+    "data": {
+      "titulo": "Morbi Rari",
+      "texto": ""
+    }
+  },
+  {
+    "slug": "encabezado-organizaciones",
+    "title": "Encabezado de Fundaciones y Organizaciones",
+    "category": "Textos de página",
+    "structureCode": "encabezado",
+    "templateCode": "mr-tarjeta",
+    "data": {
+      "titulo": "Fundaciones y Asociaciones de Pacientes (GARD)",
+      "texto": ""
+    }
+  },
+  {
+    "slug": "encabezado-fuentes",
+    "title": "Encabezado de Fuentes y Licencias",
+    "category": "Textos de página",
+    "structureCode": "encabezado",
+    "templateCode": "mr-tarjeta",
+    "data": {
+      "titulo": "Fuentes Científicas, Licencias y Frescura",
+      "texto": ""
+    }
+  },
+  {
+    "slug": "alcance-y-principios",
+    "title": "Alcance y principios",
+    "category": "Textos de página",
+    "structureCode": "encabezado",
+    "templateCode": "mr-alcance",
+    "data": {
+      "titulo": "Alcance y Principios de Morbi Rari",
+      "texto": "<p>Obra de referencia basada en fuentes científicas abiertas (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).</p>"
+    }
+  }
+]

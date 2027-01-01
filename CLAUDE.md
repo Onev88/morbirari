@@ -108,7 +108,10 @@ se contradicen, es un bug: páralo y avisa, no lo repliques.
 20. **Indexable y sin JavaScript.** El contenido va en el HTML (SSR); las pestañas cargan
     todo el contenido para que siga siendo indexable y funcione sin JS.
 21. **Multiidioma de serie** (como mínimo ES/EN) y con **tema claro/oscuro**. Todo texto de interfaz vive
-    en `messages/morbirari_{lang}.properties`, nunca incrustado.
+    en `messages/morbirari_{lang}.properties`, nunca incrustado. Los textos que alguien querría corregir
+    sin programar (títulos de página, aviso médico) son contenidos web: nacen en
+    `src/initializer/contents.json` y se editan desde «Modo Editar». El aviso médico está en los dos sitios
+    —contenido en las páginas, `disclaimer.text` en `/mr/{lang}`—: si cambia uno, se cambia el otro.
 
 ## Idioma, estilo y flujo
 
