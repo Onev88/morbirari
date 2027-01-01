@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title th:text="${msg['app.title']}">Morbi Rari</title>
     <meta name="description" th:content="${msg['app.subtitle']}"/>
+    <link rel="icon" href="/favicon.ico" sizes="any"/>
+    <link rel="apple-touch-icon" href="/images/morbirari/icono-180.png"/>
     <link rel="canonical" th:href="${canonicalUrl}"/>
     <link th:each="loc : ${locales}" rel="alternate" th:hreflang="${loc}" th:href="${baseUrl + '/mr/' + loc}"/>
     <style>
@@ -41,7 +43,10 @@
 <div class="disclaimer" role="note" th:text="${msg['disclaimer.text']}">Aviso médico</div>
 <header>
     <div>
-        <strong style="font-size:1.2rem;" th:text="${msg['app.title']}">Morbi Rari</strong>
+        <picture>
+            <source srcset="/images/morbirari/logo-blanco.svg" media="(prefers-color-scheme: dark)"/>
+            <img src="/images/morbirari/logo.svg" alt="Morbi Rari" th:alt="${msg['app.title']}" height="44" style="display:block;height:44px;width:auto;margin-bottom:0.35rem;"/>
+        </picture>
         <div style="font-size:0.85rem;color:var(--muted);" th:text="${msg['app.subtitle']}"></div>
     </div>
     <nav class="langs" aria-label="Idiomas">

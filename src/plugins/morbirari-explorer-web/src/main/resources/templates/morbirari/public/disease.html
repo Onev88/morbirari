@@ -4,6 +4,8 @@
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <title th:text="${disease.preferredLabel} + ' (ORPHA:' + ${disease.orphaCode} + ') — Morbi Rari'">Ficha — Morbi Rari</title>
+    <link rel="icon" href="/favicon.ico" sizes="any"/>
+    <link rel="apple-touch-icon" href="/images/morbirari/icono-180.png"/>
     <link rel="canonical" th:href="${canonicalUrl}"/>
     <link th:each="loc : ${locales}" rel="alternate" th:hreflang="${loc}" th:href="${baseUrl + '/mr/' + loc + '/d/' + disease.slug}"/>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"/>
