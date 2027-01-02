@@ -42,6 +42,25 @@ class InitializerContentsTest {
         assertTrue(used.get("aviso-medico").contains("aviso-medico"));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void everySiteLanguageHasItsTexts() throws Exception {
+        var i18n = new DefaultMorbiRariI18nService(new MorbiRariProperties(), mock(ObjectProvider.class));
+        JsonNode site = read("site.json");
+        assertEquals(i18n.supportedLocales(), site.path("supportedLocales").valueStream().map(n -> n.asString("").split("-")[0]).toList());
+        for (String lang : i18n.supportedLocales()) {
+            try (var in = getClass().getClassLoader().getResourceAsStream("messages/morbirari_" + lang + ".properties")) {
+                var own = new java.util.Properties();
+                own.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                assertEquals(i18n.messagesFor("es").keySet(), own.stringPropertyNames(), lang);
+            }
+            if ("es".equals(lang)) continue;
+            for (JsonNode page : read("pages.json")) {
+                assertFalse(page.path("translations").path(lang).path("title").asString("").isBlank(), lang + " " + page.path("slug"));
+            }
+        }
+    }
+
     private static Map<String, JsonNode> contents() throws Exception {
         Map<String, JsonNode> bySlug = new HashMap<>();
         for (JsonNode c : read("contents.json")) bySlug.put(c.path("slug").asString(""), c);

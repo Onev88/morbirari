@@ -22,7 +22,10 @@ import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.view.RedirectView;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/mr")
@@ -65,6 +68,7 @@ public class MorbiRariPublicController {
         String normalized = i18n.normalizeLocale(lang);
         model.addAttribute("lang", normalized);
         model.addAttribute("locales", i18n.supportedLocales());
+        model.addAttribute("localeNames", localeNames());
         model.addAttribute("msg", i18n.messagesFor(normalized));
         model.addAttribute("query", q != null ? q : "");
         model.addAttribute("hpo", hpo != null ? hpo : "");
@@ -128,6 +132,7 @@ public class MorbiRariPublicController {
 
         model.addAttribute("lang", normalized);
         model.addAttribute("locales", i18n.supportedLocales());
+        model.addAttribute("localeNames", localeNames());
         model.addAttribute("msg", i18n.messagesFor(normalized));
         model.addAttribute("disease", detail);
         model.addAttribute("trialCountries", trialCountries);
@@ -153,6 +158,17 @@ public class MorbiRariPublicController {
         }
         xml.append("</urlset>\n");
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(xml.toString());
+    }
+
+    /** Código y nombre de cada idioma en su propia lengua, para el selector. */
+    private Map<String, String> localeNames() {
+        Map<String, String> names = new LinkedHashMap<>();
+        for (String code : i18n.supportedLocales()) {
+            Locale locale = Locale.forLanguageTag(code);
+            String name = locale.getDisplayLanguage(locale);
+            names.put(code, name.substring(0, 1).toUpperCase(locale) + name.substring(1));
+        }
+        return names;
     }
 
     private static String baseUrl(HttpServletRequest req) {

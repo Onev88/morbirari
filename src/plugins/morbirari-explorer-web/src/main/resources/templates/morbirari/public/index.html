@@ -17,8 +17,6 @@
         body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--text); line-height: 1.55; }
         .disclaimer { background: #fef3c7; color: #78350f; border-bottom: 1px solid #fde68a; padding: 0.65rem 1.25rem; font-size: 0.84rem; text-align: center; }
         header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-        .langs a { text-decoration: none; padding: 0.25rem 0.55rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; }
-        .langs a.active { background: var(--brand); color: #fff; }
         main { max-width: 1020px; margin: 2rem auto; padding: 0 1.25rem 3rem; }
         .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1.25rem; }
         .search-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
@@ -49,27 +47,22 @@
         </picture>
         <div style="font-size:0.85rem;color:var(--muted);" th:text="${msg['app.subtitle']}"></div>
     </div>
-    <nav class="langs" aria-label="Idiomas">
-        <a th:each="loc : ${locales}"
-           th:href="@{'/mr/' + ${loc}}"
-           th:text="${loc}"
-           th:classappend="${loc == lang} ? 'active' : ''">es</a>
-    </nav>
+    <details th:replace="~{morbirari/public/idiomas :: selector('')}"></details>
 </header>
 
 <main>
     <section class="stats" th:if="${stats != null}">
         <div class="stat">
             <div class="num" th:text="${stats.activeDiseases}">0</div>
-            <div class="lbl">Enfermedades activas</div>
+            <div class="lbl" th:text="${msg['home.stat.diseases']}">Enfermedades activas</div>
         </div>
         <div class="stat">
             <div class="num" th:text="${stats.totalSources}">0</div>
-            <div class="lbl">Fuentes científicas</div>
+            <div class="lbl" th:text="${msg['home.stat.sources']}">Fuentes científicas</div>
         </div>
         <div class="stat">
             <div class="num" th:text="${stats.totalIngestRuns}">0</div>
-            <div class="lbl">Ingestas verificadas</div>
+            <div class="lbl" th:text="${msg['home.stat.ingests']}">Ingestas verificadas</div>
         </div>
     </section>
 
@@ -84,7 +77,7 @@
         <div th:if="${results.degraded}" class="warn" th:text="${msg['search.degraded']}"></div>
         <div class="card">
             <div style="font-size:0.82rem;color:var(--muted);margin-bottom:0.75rem;"
-                 th:text="${results.hits.size()} + ' resultado(s) · motor: ' + ${results.engine}"></div>
+                 th:text="${#strings.replace(#strings.replace(msg['search.count'], '{total}', results.hits.size()), '{motor}', results.engine)}"></div>
             <div th:if="${results.hits.isEmpty()}" style="color:var(--muted);font-size:0.9rem;" th:text="${msg['search.empty']}">Sin resultados</div>
             <article th:each="hit : ${results.hits}" class="hit">
                 <div>
@@ -108,7 +101,7 @@
 
     <section class="two-col" th:if="${results == null and recentUpdates != null}">
         <div class="card" th:if="${!recentUpdates.trials.isEmpty()}">
-            <h2 style="font-size:1rem;margin:0 0 0.75rem;">Ensayos clínicos recientes</h2>
+            <h2 style="font-size:1rem;margin:0 0 0.75rem;" th:text="${msg['home.trials']}">Ensayos clínicos recientes</h2>
             <div th:each="tr : ${recentUpdates.trials}" class="update-item">
                 <div>
                     <a th:href="@{'/mr/' + ${lang} + '/d/' + ${tr.diseaseSlug}}" style="color:var(--brand);font-weight:600;text-decoration:none;"
@@ -121,7 +114,7 @@
         </div>
 
         <div class="card" th:if="${!recentUpdates.drugs.isEmpty()}">
-            <h2 style="font-size:1rem;margin:0 0 0.75rem;">Designaciones de fármacos huérfanos</h2>
+            <h2 style="font-size:1rem;margin:0 0 0.75rem;" th:text="${msg['home.drugs']}">Designaciones de fármacos huérfanos</h2>
             <div th:each="dr : ${recentUpdates.drugs}" class="update-item">
                 <div>
                     <a th:href="@{'/mr/' + ${lang} + '/d/' + ${dr.diseaseSlug}}" style="color:var(--brand);font-weight:600;text-decoration:none;"

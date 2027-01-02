@@ -174,7 +174,8 @@ Orphanet publica en 9 idiomas (`cs, nl, en, fr, de, it, pl, pt, es`). Para activ
 
 1. Añadirlo a `supportedLocales` en [`MorbiRariProperties`](src/plugins/morbirari-service/src/main/java/io/blocktics/apps/morbirari/service/MorbiRariProperties.java) y a `MORBIRARI_LANGS` del ETL
 2. Crear `src/plugins/morbirari-service/src/main/resources/messages/morbirari_{lang}.properties`
-3. `mr ingest orphanet --lang {lang} && mr index rebuild --lang {lang}`
+3. En `src/initializer/`, añadirlo a `supportedLocales` de `site.json` (así sale en el selector de la cabecera) y traducir `translations` en `pages.json` y `contents.json`
+4. `mr ingest orphanet --lang {lang} && mr index rebuild --lang {lang}`
 
 No hay que tocar el modelo de datos: el multiidioma no se construye, se ingiere.
 

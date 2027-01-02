@@ -56,12 +56,8 @@
 <body>
 <div class="disclaimer" role="note" th:text="${msg['disclaimer.text']}">Aviso médico</div>
 <div class="topbar">
-    <a class="back" th:href="@{'/p/morbi-rari/inicio'}" th:text="'← ' + ${msg['disease.back']}">← Volver al buscador</a>
-    <div class="chips">
-        <a th:each="loc : ${locales}" th:href="@{'/mr/' + ${loc} + '/d/' + ${disease.slug}}"
-           th:text="${loc}" class="badge"
-           th:style="${loc == lang} ? 'background:var(--brand);color:#fff;text-transform:uppercase;' : 'text-transform:uppercase;'">es</a>
-    </div>
+    <a class="back" th:href="@{'/p/morbi-rari/inicio'(lang=${lang})}" th:text="'← ' + ${msg['disease.back']}">← Volver al buscador</a>
+    <details th:replace="~{morbirari/public/idiomas :: selector(${'/d/' + disease.slug})}"></details>
 </div>
 
 <div class="layout">

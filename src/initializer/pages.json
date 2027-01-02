@@ -3,6 +3,24 @@
     "slug": "inicio",
     "title": "Inicio",
     "description": "Buscador y catálogo de referencia sobre enfermedades raras (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).",
+    "translations": {
+      "en": {
+        "title": "Home",
+        "description": "Search engine and reference catalog on rare diseases (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)."
+      },
+      "fr": {
+        "title": "Accueil",
+        "description": "Moteur de recherche et catalogue de référence sur les maladies rares (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)."
+      },
+      "it": {
+        "title": "Home",
+        "description": "Motore di ricerca e catalogo di riferimento sulle malattie rare (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)."
+      },
+      "pt": {
+        "title": "Início",
+        "description": "Buscador e catálogo de referência sobre doenças raras (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)."
+      }
+    },
     "isPublic": true,
     "orderIndex": 1,
     "sections": [
@@ -45,6 +63,24 @@
     "slug": "organizaciones",
     "title": "Fundaciones y Organizaciones",
     "description": "Directorio de fundaciones y asociaciones de pacientes (GARD / NIH) con registros y directorios de especialistas.",
+    "translations": {
+      "en": {
+        "title": "Foundations and Organizations",
+        "description": "Directory of foundations and patient associations (GARD / NIH) with registries and specialist directories."
+      },
+      "fr": {
+        "title": "Fondations et organisations",
+        "description": "Annuaire de fondations et d'associations de patients (GARD / NIH) avec registres et annuaires de spécialistes."
+      },
+      "it": {
+        "title": "Fondazioni e organizzazioni",
+        "description": "Elenco di fondazioni e associazioni di pazienti (GARD / NIH) con registri ed elenchi di specialisti."
+      },
+      "pt": {
+        "title": "Fundações e organizações",
+        "description": "Diretório de fundações e associações de pacientes (GARD / NIH) com registros e diretórios de especialistas."
+      }
+    },
     "isPublic": true,
     "orderIndex": 2,
     "sections": [
@@ -78,6 +114,24 @@
     "slug": "fuentes",
     "title": "Fuentes y Licencias",
     "description": "Fuentes científicas abiertas, licencias SPDX y registro de frescura de ingestas ETL.",
+    "translations": {
+      "en": {
+        "title": "Sources and Licenses",
+        "description": "Open scientific sources, SPDX licenses and ETL ingestion freshness log."
+      },
+      "fr": {
+        "title": "Sources et licences",
+        "description": "Sources scientifiques ouvertes, licences SPDX et registre de fraîcheur des ingestions ETL."
+      },
+      "it": {
+        "title": "Fonti e licenze",
+        "description": "Fonti scientifiche aperte, licenze SPDX e registro di aggiornamento delle acquisizioni ETL."
+      },
+      "pt": {
+        "title": "Fontes e licenças",
+        "description": "Fontes científicas abertas, licenças SPDX e registro de atualização das ingestões ETL."
+      }
+    },
     "isPublic": true,
     "orderIndex": 3,
     "sections": [
@@ -113,6 +167,24 @@
     "slug": "aviso-medico",
     "title": "Aviso Médico",
     "description": "Naturaleza informativa de Morbi Rari, límites regulatorios y política de no diagnóstico.",
+    "translations": {
+      "en": {
+        "title": "Medical Notice",
+        "description": "Informational nature of Morbi Rari, regulatory limits and no-diagnosis policy."
+      },
+      "fr": {
+        "title": "Avertissement médical",
+        "description": "Nature informative de Morbi Rari, limites réglementaires et politique de non-diagnostic."
+      },
+      "it": {
+        "title": "Avviso medico",
+        "description": "Natura informativa di Morbi Rari, limiti normativi e politica di non diagnosi."
+      },
+      "pt": {
+        "title": "Aviso médico",
+        "description": "Natureza informativa do Morbi Rari, limites regulatórios e política de não diagnóstico."
+      }
+    },
     "isPublic": true,
     "orderIndex": 3,
     "sections": [

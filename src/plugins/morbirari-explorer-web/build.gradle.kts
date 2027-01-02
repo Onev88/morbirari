@@ -5,4 +5,5 @@ dependencies {
     testImplementation(project(":morbirari-api"))
     compileOnly("org.springframework.boot:spring-boot-starter-webmvc")
     compileOnly("org.springframework.boot:spring-boot-starter-thymeleaf")
+    testImplementation("org.springframework.boot:spring-boot-starter-thymeleaf")
 }

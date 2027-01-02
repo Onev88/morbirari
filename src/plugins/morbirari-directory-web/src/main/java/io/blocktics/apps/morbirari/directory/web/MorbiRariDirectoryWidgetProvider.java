@@ -1,6 +1,7 @@
 package io.blocktics.apps.morbirari.directory.web;
 
 import io.blocktics.apps.morbirari.api.MorbiRariCatalogService;
+import io.blocktics.apps.morbirari.api.MorbiRariI18nService;
 import io.blocktics.apps.morbirari.api.MorbiRariModels.CatalogStats;
 import io.blocktics.apps.morbirari.api.MorbiRariModels.IngestRunItem;
 import io.blocktics.apps.morbirari.api.MorbiRariSearchService;
@@ -27,20 +28,20 @@ import java.util.regex.Pattern;
 @ConditionalOnBean({MorbiRariCatalogService.class, MorbiRariSearchService.class})
 public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
 
-    private static final String ORGANIZATIONS_SUMMARY = "Directorio abierto de {organizaciones} organizaciones.";
-    private static final String SOURCES_SUMMARY =
-            "Catálogo activo: {enfermedades} enfermedades en {fuentes} fuentes ({ingestas} ingestas).";
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\w+)}");
 
     private final MorbiRariCatalogService catalogService;
     private final MorbiRariSearchService searchService;
+    private final MorbiRariI18nService i18n;
 
     public MorbiRariDirectoryWidgetProvider(
             MorbiRariCatalogService catalogService,
-            MorbiRariSearchService searchService
+            MorbiRariSearchService searchService,
+            MorbiRariI18nService i18n
     ) {
         this.catalogService = catalogService;
         this.searchService = searchService;
+        this.i18n = i18n;
     }
 
     @Override
@@ -55,21 +56,27 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
 
     @Override
     public void enrichContext(String widgetCode, PageWidgetRenderContext ctx, Map<String, Object> out) {
+        // BlockTics deja en «lang» el idioma que eligió el visitante
+        String lang = i18n.normalizeLocale(String.valueOf(out.get("lang")));
         switch (widgetCode) {
-            case "morbirari-organizations" -> enrichOrganizations(ctx, out);
-            case "morbirari-sources" -> enrichSources(ctx, out);
+            case "morbirari-organizations" -> enrichOrganizations(ctx, out, lang);
+            case "morbirari-sources" -> enrichSources(ctx, out, lang);
             default -> {}
         }
     }
 
-    private void enrichOrganizations(PageWidgetRenderContext ctx, Map<String, Object> out) {
+    private void enrichOrganizations(PageWidgetRenderContext ctx, Map<String, Object> out, String lang) {
+        Map<String, String> msg = i18n.messagesFor(lang);
         String q = ctx.queryParam("org");
         var orgs = catalogService.searchOrganizations(q, 50);
         out.put("orgQuery", q);
         long total = catalogService.countOrganizations();
         out.put("totalOrganizations", total);
-        out.put("resumen", withCounts(ctx.configString("resumen", ORGANIZATIONS_SUMMARY), Map.of("organizaciones", total)));
-        out.put("shownCount", orgs.size());
+        out.put("resumen", withCounts(i18n.textOrTranslation(ctx.configString("resumen", ""), "organizations.summary", lang), Map.of("organizaciones", total)));
+        out.put("searchButton", msg.get("search.button"));
+        out.put("placeholder", msg.get("organizations.placeholder"));
+        out.put("shownCount", msg.getOrDefault("organizations.count", "{total}").replace("{total}", String.valueOf(orgs.size())));
+        out.put("emptyNotice", msg.get("organizations.empty"));
         out.put("hasOrgs", !orgs.isEmpty());
         out.put("organizations", orgs.stream().map(o -> {
             Map<String, Object> m = new HashMap<>();
@@ -82,18 +89,23 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
         }).toList());
     }
 
-    private void enrichSources(PageWidgetRenderContext ctx, Map<String, Object> out) {
+    private void enrichSources(PageWidgetRenderContext ctx, Map<String, Object> out, String lang) {
+        Map<String, String> msg = i18n.messagesFor(lang);
         CatalogStats stats = catalogService.getCatalogStats();
         List<IngestRunItem> runs = catalogService.listIngestRuns(25);
         out.put("activeDiseases", stats.activeDiseases());
         out.put("totalSources", stats.totalSources());
         out.put("totalIngestRuns", stats.totalIngestRuns());
         out.put("resumen", withCounts(
-                ctx.configString("resumen", SOURCES_SUMMARY).replace("{ingestas}", String.valueOf(stats.totalIngestRuns())),
+                i18n.textOrTranslation(ctx.configString("resumen", ""), "sources.summary", lang)
+                        .replace("{ingestas}", String.valueOf(stats.totalIngestRuns())),
                 Map.of("enfermedades", stats.activeDiseases(), "fuentes", stats.totalSources())));
         out.put("meiliHealthy", searchService.isMeilisearchHealthy());
         out.put("runs", runs.stream().map(this::runToMap).toList());
         out.put("hasRuns", !runs.isEmpty());
+        out.put("logLabel", msg.get("sources.log"));
+        out.put("columns", List.of(msg.get("sources.source"), msg.get("sources.license"), msg.get("sources.status"),
+                msg.get("sources.version"), msg.get("sources.date")).stream().map(c -> Map.of("nombre", c)).toList());
     }
 
     /** Parte el texto en tramos {@code texto + cifra}: la plantilla escapa cada tramo y resalta las cifras. */
@@ -122,6 +134,7 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
     }
 
     private PageWidgetDefinition organizationsWidget() {
+        String summary = i18n.messagesFor("es").get("organizations.summary");
         return new PageWidgetDefinition(
                 "morbirari-organizations",
                 "Fundaciones y Organizaciones (GARD)",
@@ -129,20 +142,20 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
                 "Directorio buscable de fundaciones y asociaciones de pacientes de GARD.",
                 "building-library",
                 List.of("main"),
-                Map.of("resumen", ORGANIZATIONS_SUMMARY),
-                List.of(ConfigField.textarea("resumen", "Texto del conteo", ORGANIZATIONS_SUMMARY)),
+                Map.of("resumen", summary),
+                List.of(ConfigField.textarea("resumen", "Texto del conteo (el original se traduce solo)", summary)),
                 List.of("totalOrganizations", "organizations"),
                 """
                 <div class="mr-marco mr-organizaciones" style="background:#fbfbfa;color:#1a1a1a;padding:0.5rem 0;">
                   <div class="mr-cuerpo" style="background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:1.5rem;margin-bottom:1.25rem;">
                     <p style="color:#5f6368;font-size:0.93rem;margin:0 0 1rem;">{{#each resumen}}{{texto}}<strong>{{cifra}}</strong>{{/each}}</p>
                     <form method="get" action="" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                      <input type="search" name="org" value="{{orgQuery}}" placeholder="Buscar fundación, organización o país..." style="flex:1;min-width:220px;padding:0.65rem 0.9rem;border:1px solid #d4d4d0;border-radius:8px;font-size:0.95rem;"/>
-                      <button type="submit" style="padding:0.65rem 1.3rem;background:#1a5f7a;color:#fff;border:0;border-radius:8px;font-weight:600;cursor:pointer;">Buscar</button>
+                      <input type="search" name="org" value="{{orgQuery}}" placeholder="{{placeholder}}" style="flex:1;min-width:220px;padding:0.65rem 0.9rem;border:1px solid #d4d4d0;border-radius:8px;font-size:0.95rem;"/>
+                      <button type="submit" style="padding:0.65rem 1.3rem;background:#1a5f7a;color:#fff;border:0;border-radius:8px;font-weight:600;cursor:pointer;">{{searchButton}}</button>
                     </form>
                   </div>
                   <div style="background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:1.25rem;">
-                    <div style="font-size:0.82rem;color:#5f6368;margin-bottom:0.75rem;">Mostrando {{shownCount}} organización(es)</div>
+                    <div style="font-size:0.82rem;color:#5f6368;margin-bottom:0.75rem;">{{shownCount}}</div>
                     {{#if hasOrgs}}
                       {{#each organizations}}
                       <div style="padding:0.85rem 0;border-bottom:1px solid #ececea;">
@@ -151,7 +164,7 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
                       </div>
                       {{/each}}
                     {{else}}
-                      <p style="color:#5f6368;font-size:0.9rem;">No se encontraron organizaciones con ese criterio.</p>
+                      <p style="color:#5f6368;font-size:0.9rem;">{{emptyNotice}}</p>
                     {{/if}}
                   </div>
                 </div>
@@ -160,6 +173,7 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
     }
 
     private PageWidgetDefinition sourcesWidget() {
+        String summary = i18n.messagesFor("es").get("sources.summary");
         return new PageWidgetDefinition(
                 "morbirari-sources",
                 "Fuentes y Licencias Morbi Rari",
@@ -167,18 +181,18 @@ public class MorbiRariDirectoryWidgetProvider implements PageWidgetProvider {
                 "Muestra las fuentes científicas abiertas, licencias SPDX y registro de frescura de ingestas ETL.",
                 "document-text",
                 List.of("main"),
-                Map.of("limit", 25, "resumen", SOURCES_SUMMARY),
+                Map.of("limit", 25, "resumen", summary),
                 List.of(
-                        ConfigField.textarea("resumen", "Texto del conteo", SOURCES_SUMMARY),
+                        ConfigField.textarea("resumen", "Texto del conteo (el original se traduce solo)", summary),
                         ConfigField.number("limit", "Máximo de ingestas a mostrar", "25")),
                 List.of("activeDiseases", "totalSources", "runs"),
                 """
                 <div class="mr-cuerpo" style="background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:1.5rem;">
                   <p style="color:#5f6368;font-size:0.94rem;margin:0.1rem 0 1.25rem;">{{#each resumen}}{{texto}}<strong>{{cifra}}</strong>{{/each}}</p>
                   {{#if hasRuns}}
-                  <div role="region" aria-label="Registro de ingestas" tabindex="0" style="overflow-x:auto;">
+                  <div role="region" aria-label="{{logLabel}}" tabindex="0" style="overflow-x:auto;">
                     <table style="width:100%;border-collapse:collapse;font-size:0.86rem;">
-                      <thead><tr style="border-bottom:2px solid #e3e3e0;text-align:left;color:#5f6368;"><th style="padding:0.6rem;">Fuente</th><th style="padding:0.6rem;">Licencia SPDX</th><th style="padding:0.6rem;">Estado</th><th style="padding:0.6rem;">Versión</th><th style="padding:0.6rem;">Fecha</th></tr></thead>
+                      <thead><tr style="border-bottom:2px solid #e3e3e0;text-align:left;color:#5f6368;">{{#each columns}}<th style="padding:0.6rem;">{{nombre}}</th>{{/each}}</tr></thead>
                       <tbody>
                         {{#each runs}}
                         <tr style="border-bottom:1px solid #ececea;"><td style="padding:0.6rem;font-weight:600;">{{sourceName}}</td><td style="padding:0.6rem;font-family:monospace;">{{licenseSpdx}}</td><td style="padding:0.6rem;font-family:monospace;">{{status}}</td><td style="padding:0.6rem;">{{sourceVersion}}</td><td style="padding:0.6rem;color:#5f6368;">{{startedAt}}</td></tr>

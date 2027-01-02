@@ -51,6 +51,28 @@
     "data": {
       "titulo": "Fundaciones y Asociaciones de Pacientes (GARD)",
       "texto": ""
+    },
+    "translations": {
+      "en": {
+        "data": {
+          "titulo": "Foundations and Patient Associations (GARD)"
+        }
+      },
+      "fr": {
+        "data": {
+          "titulo": "Fondations et associations de patients (GARD)"
+        }
+      },
+      "it": {
+        "data": {
+          "titulo": "Fondazioni e associazioni di pazienti (GARD)"
+        }
+      },
+      "pt": {
+        "data": {
+          "titulo": "Fundações e associações de pacientes (GARD)"
+        }
+      }
     }
   },
   {
@@ -62,6 +84,28 @@
     "data": {
       "titulo": "Fuentes Científicas, Licencias y Frescura",
       "texto": ""
+    },
+    "translations": {
+      "en": {
+        "data": {
+          "titulo": "Scientific Sources, Licenses and Freshness"
+        }
+      },
+      "fr": {
+        "data": {
+          "titulo": "Sources scientifiques, licences et fraîcheur"
+        }
+      },
+      "it": {
+        "data": {
+          "titulo": "Fonti scientifiche, licenze e aggiornamento"
+        }
+      },
+      "pt": {
+        "data": {
+          "titulo": "Fontes científicas, licenças e atualização"
+        }
+      }
     }
   },
   {
@@ -73,6 +117,32 @@
     "data": {
       "titulo": "Alcance y Principios de Morbi Rari",
       "texto": "<p>Obra de referencia basada en fuentes científicas abiertas (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).</p>"
+    },
+    "translations": {
+      "en": {
+        "data": {
+          "titulo": "Scope and Principles of Morbi Rari",
+          "texto": "<p>Reference work based on open scientific sources (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).</p>"
+        }
+      },
+      "fr": {
+        "data": {
+          "titulo": "Portée et principes de Morbi Rari",
+          "texto": "<p>Ouvrage de référence fondé sur des sources scientifiques ouvertes (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).</p>"
+        }
+      },
+      "it": {
+        "data": {
+          "titulo": "Ambito e principi di Morbi Rari",
+          "texto": "<p>Opera di riferimento basata su fonti scientifiche aperte (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).</p>"
+        }
+      },
+      "pt": {
+        "data": {
+          "titulo": "Escopo e princípios do Morbi Rari",
+          "texto": "<p>Obra de referência baseada em fontes científicas abertas (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).</p>"
+        }
+      }
     }
   }
 ]

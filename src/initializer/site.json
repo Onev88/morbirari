@@ -4,6 +4,7 @@
   "domain": "morbirari.local",
   "description": "Obra de referencia abierta sobre enfermedades raras (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD).",
   "locale": "es-CO",
+  "supportedLocales": ["es-CO", "en", "fr", "it", "pt"],
   "isDefault": true,
   "homePageSlug": "inicio",
   "theme": {
@@ -22,8 +23,7 @@
     "headerLayout": "split-cta",
     "headerStyle": "solid",
     "headerSticky": true,
-    "headerCtaLabel": "Buscador EN / Multi-idioma",
-    "headerCtaUrl": "/mr/en",
+    "showLocaleSwitcher": true,
     "containerWidth": "wide",
     "sectionSpacing": "compact",
     "cardStyle": "flat",
@@ -36,5 +36,11 @@
     "darkCardColor": "#1b242b",
     "darkTextColor": "#e6ebef",
     "customCss": "/* Modo oscuro */\nhtml.dark #main-content-canvas [style*=\"background:#fbfbfa\"] { background: transparent !important; }\nhtml.dark #main-content-canvas [style*=\"background:#fff;\"] { background: var(--bt-card) !important; }\nhtml.dark #main-content-canvas [style*=\"border:1px solid #e3e3e0\"] { border-color: #32404a !important; }\nhtml.dark #main-content-canvas [style*=\"border-bottom:1px solid #ececea\"], html.dark #main-content-canvas [style*=\"border-bottom:2px solid #e3e3e0\"] { border-bottom-color: #2c3842 !important; }\nhtml.dark #main-content-canvas [style*=\"color:#1a1a1a\"] { color: var(--bt-text) !important; }\nhtml.dark #main-content-canvas [style*=\"color:#5f6368\"] { color: #a7b3bd !important; }\nhtml.dark #main-content-canvas [style*=\"color:#1a5f7a\"] { color: #7fc3dd !important; }\nhtml.dark #main-content-canvas [style*=\"background:#e8f1f5\"] { background: #1f3a47 !important; }\nhtml.dark #main-content-canvas [style*=\"background:#fff8e6\"] { background: #2e2817 !important; border-color: #5c4d25 !important; color: #ecd9a4 !important; }\nhtml.dark :is(.bt-chrome, .bt-chrome *, #main-content-canvas *):is(.text-brand-700, .text-brand-800) { color: #8fcbe2 !important; }\nhtml.dark #main-content-canvas :is(input, select) { background: #10171d !important; border-color: #3d4c57 !important; color: var(--bt-text) !important; }\n/* Encabezados editables unidos a su componente */\nbody:not(.edit-mode) .content-item:has(.mr-encabezado):has(+ .widget-item), body:not(.edit-mode) .content-item:has(.mr-aviso):has(+ .content-item .mr-alcance) { margin-bottom: 0 !important; }\nbody:not(.edit-mode) .content-item:has(.mr-encabezado) + .widget-item, body:not(.edit-mode) .content-item:has(.mr-aviso) + .content-item:has(.mr-alcance) { margin-top: 0 !important; }\nbody:not(.edit-mode) .content-item:has(+ .widget-item) .mr-tarjeta { border-bottom: 0 !important; border-radius: 10px 10px 0 0 !important; padding-bottom: 0 !important; }\nbody:not(.edit-mode) .content-item:has(.mr-tarjeta) + .widget-item .mr-cuerpo { border-top: 0 !important; border-radius: 0 0 10px 10px !important; padding-top: 0.4rem !important; }\nbody:not(.edit-mode) .content-item:has(.mr-encabezado) + .widget-item .mr-marco { padding-top: 0 !important; }\n.content-item:has(+ .widget-item .mr-organizaciones) { padding-top: 0.5rem; }\n.content-item:has(.mr-aviso):has(~ .widget-item .mr-explorador) { padding-top: 1.25rem; }\n/* El aviso, destacado en su propia página */\n.content-item:has(+ .content-item .mr-alcance) .mr-aviso { margin: calc(1.75rem + 1px) calc(1.75rem + 1px) calc(1.25rem - 1px) !important; padding: 0.9rem 1.1rem !important; font-size: 1rem !important; font-weight: 600; line-height: 1.7; }\nbody:not(.edit-mode) .content-item:has(.mr-aviso) + .content-item .mr-alcance { padding-top: 0 !important; }\n.mr-alcance p + p { margin-top: 1rem; }\n/* Sin aparición al desplazar: un resultado de búsqueda muy largo no llegaría a mostrarse en el celular */\n#main-content-canvas .bt-reveal { opacity: 1 !important; transform: none !important; filter: none !important; }\n/* Logo: en blanco en el modo oscuro y en cabeceras y pies oscuros; el pie no repite el nombre */\nhtml.dark .bt-chrome img[src*=\"/morbirari/logo\"], .bt-chrome:is([class*=\"bg-slate-9\"], [class*=\"bg-brand-6\"], [class*=\"bg-brand-7\"]) img[src*=\"/morbirari/logo\"] { filter: brightness(0) invert(1); }\n.bt-site-footer img[src*=\"/morbirari/logo\"] + span { display: none; }"
+  },
+  "themeTranslations": {
+    "en": { "siteDescription": "Open reference work on rare diseases (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)." },
+    "fr": { "siteDescription": "Ouvrage de référence ouvert sur les maladies rares (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)." },
+    "it": { "siteDescription": "Opera di riferimento aperta sulle malattie rare (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)." },
+    "pt": { "siteDescription": "Obra de referência aberta sobre doenças raras (Orphanet, HPO, MONDO, EMA, ClinicalTrials.gov, GARD)." }
   }
 }

@@ -29,9 +29,6 @@ import java.util.Map;
 @ConditionalOnBean({MorbiRariSearchService.class, MorbiRariCatalogService.class})
 public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
 
-    private static final String SUMMARY = "Referencia abierta sobre enfermedades raras — {enfermedades} enfermedades activas"
-            + " · {fuentes} fuentes · {ingestas} ingestas verificadas.";
-
     private final MorbiRariSearchService searchService;
     private final MorbiRariCatalogService catalogService;
     private final MorbiRariI18nService i18n;
@@ -53,9 +50,10 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
 
     @Override
     public List<PageWidgetDefinition> definitions() {
+        String summary = i18n.messagesFor("es").get("home.summary");
         Map<String, Object> defaults = new LinkedHashMap<>();
         defaults.put("lang", "es");
-        defaults.put("resumen", SUMMARY);
+        defaults.put("resumen", summary);
         defaults.put("showDisclaimer", true);
         defaults.put("showRecentUpdates", true);
         defaults.put("showPhenotypeFilter", true);
@@ -75,6 +73,17 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
                       {{searchButton}}
                     </button>
                   </form>
+                  {{#if showPhenotypeFilter}}
+                  <details class="mr-fenotipos" style="margin-bottom:1.25rem;font-size:0.88rem;"{{#if hpo}} open{{/if}}>
+                    <summary style="color:#1a5f7a;cursor:pointer;">{{phenotypeHeading}}</summary>
+                    <p style="color:#5f6368;margin:0.5rem 0;">{{phenotypeNote}}</p>
+                    <form method="get" action="" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                      <input type="text" name="hpo" value="{{hpo}}" aria-label="{{phenotypeHeading}}" placeholder="HP:0001250, HP:0001263"
+                             style="flex:1;min-width:220px;padding:0.55rem 0.8rem;border:1px solid #d4d4d0;border-radius:8px;"/>
+                      <button type="submit" style="padding:0.55rem 1.1rem;background:#1a5f7a;color:#fff;border:0;border-radius:8px;font-weight:600;cursor:pointer;">{{searchButton}}</button>
+                    </form>
+                  </details>
+                  {{/if}}
                   {{#if hasSearch}}
                     {{#if degraded}}
                     <div style="background:#fff8e6;border:1px solid #e6d5a8;color:#6b4e16;border-radius:8px;padding:0.7rem 1rem;font-size:0.85rem;margin-bottom:1rem;">
@@ -82,7 +91,7 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
                     </div>
                     {{/if}}
                     <div style="background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:1.25rem;margin-bottom:1.5rem;">
-                      <div style="font-size:0.82rem;color:#5f6368;margin-bottom:0.85rem;">{{hitCount}} resultado(s) · motor: {{engine}}</div>
+                      <div style="font-size:0.82rem;color:#5f6368;margin-bottom:0.85rem;">{{resultCount}}</div>
                       {{#if hasHits}}
                         {{#each hits}}
                         <article style="padding:0.85rem 0;border-bottom:1px solid #ececea;">
@@ -99,7 +108,7 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1.25rem;margin-bottom:1.5rem;">
                       {{#if hasRecentTrials}}
                       <section style="background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:1.25rem;">
-                        <h2 style="font-size:1.05rem;font-weight:700;margin:0 0 0.85rem;color:#1a1a1a;">Ensayos clínicos recientes</h2>
+                        <h2 style="font-size:1.05rem;font-weight:700;margin:0 0 0.85rem;color:#1a1a1a;">{{trialsHeading}}</h2>
                         {{#each recentTrials}}
                         <div style="padding:0.7rem 0;border-bottom:1px solid #ececea;">
                           <a href="{{url}}" style="color:#1a5f7a;font-weight:700;font-size:0.94rem;text-decoration:none;">{{diseaseLabel}}</a>
@@ -111,7 +120,7 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
                       {{/if}}
                       {{#if hasRecentDrugs}}
                       <section style="background:#fff;border:1px solid #e3e3e0;border-radius:10px;padding:1.25rem;">
-                        <h2 style="font-size:1.05rem;font-weight:700;margin:0 0 0.85rem;color:#1a1a1a;">Designaciones de fármacos huérfanos</h2>
+                        <h2 style="font-size:1.05rem;font-weight:700;margin:0 0 0.85rem;color:#1a1a1a;">{{drugsHeading}}</h2>
                         {{#each recentDrugs}}
                         <div style="padding:0.7rem 0;border-bottom:1px solid #ececea;">
                           <a href="{{url}}" style="color:#1a5f7a;font-weight:700;font-size:0.94rem;text-decoration:none;">{{diseaseLabel}}</a>
@@ -135,8 +144,8 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
                 List.of("main", "hero"),
                 defaults,
                 List.of(
-                        ConfigField.select("lang", "Idioma por defecto", List.of("es", "en", "fr", "it", "pt")),
-                        ConfigField.textarea("resumen", "Texto del conteo", SUMMARY),
+                        ConfigField.select("lang", "Idioma si el del sitio no está disponible", List.of("es", "en", "fr", "it", "pt")),
+                        ConfigField.textarea("resumen", "Texto del conteo (el original se traduce solo)", summary),
                         ConfigField.bool("showDisclaimer", "Mostrar el aviso médico (quítalo solo si la página ya lo muestra como contenido)"),
                         ConfigField.bool("showRecentUpdates", "Mostrar ensayos y designaciones recientes"),
                         ConfigField.bool("showPhenotypeFilter", "Mostrar filtro booleano por fenotipos HPO")
@@ -149,8 +158,9 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
     @Override
     public void enrichContext(String widgetCode, PageWidgetRenderContext ctx, Map<String, Object> out) {
         if (!"morbirari-explorer".equals(widgetCode)) return;
-        String pageLang = i18n.normalizeLocale(ctx.configString("lang", "es"));
-        String lang = ctx.queryParam("lang").isEmpty() ? pageLang : i18n.normalizeLocale(ctx.queryParam("lang"));
+        // BlockTics deja en «lang» el idioma que eligió el visitante (?lang=, cookie o navegador)
+        String siteLang = String.valueOf(out.get("lang"));
+        String lang = i18n.isSupported(siteLang) ? siteLang : i18n.normalizeLocale(ctx.configString("lang", "es"));
         String query = ctx.queryParam("q");
         String hpo = ctx.queryParam("hpo");
 
@@ -161,17 +171,21 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
         out.put("query", query);
         out.put("hpo", hpo);
         out.put("hasSearch", !query.isEmpty() || !hpo.isEmpty());
-        // El aviso editable de la página está en su idioma: quien pide otro lo recibe también en el suyo
-        out.put("showDisclaimer", !"false".equals(ctx.configString("showDisclaimer", "true")) || !lang.equals(pageLang));
+        out.put("showDisclaimer", !"false".equals(ctx.configString("showDisclaimer", "true")));
         out.put("disclaimer", msg.get("disclaimer.text"));
         out.put("placeholder", msg.get("search.placeholder"));
         out.put("searchButton", msg.get("search.button"));
         out.put("degradedNotice", msg.get("search.degraded"));
         out.put("emptyNotice", msg.get("search.empty"));
+        out.put("trialsHeading", msg.get("home.trials"));
+        out.put("drugsHeading", msg.get("home.drugs"));
+        out.put("phenotypeHeading", msg.get("phenotype.heading"));
+        out.put("phenotypeNote", msg.get("phenotype.note"));
+        out.put("showPhenotypeFilter", !"false".equals(ctx.configString("showPhenotypeFilter", "true")));
         out.put("activeDiseases", stats.activeDiseases());
         out.put("totalSources", stats.totalSources());
         out.put("totalIngestRuns", stats.totalIngestRuns());
-        out.put("resumen", ctx.configString("resumen", SUMMARY)
+        out.put("resumen", i18n.textOrTranslation(ctx.configString("resumen", ""), "home.summary", lang)
                 .replace("{enfermedades}", String.valueOf(stats.activeDiseases()))
                 .replace("{fuentes}", String.valueOf(stats.totalSources()))
                 .replace("{ingestas}", String.valueOf(stats.totalIngestRuns())));
@@ -180,17 +194,15 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
             List<String> hpoIds = Arrays.stream(hpo.split("[,\\s]+")).filter(s -> !s.isBlank()).toList();
             List<SearchHit> hits = catalogService.filterByPhenotypes(hpoIds, lang, 25);
             out.put("hits", hits.stream().map(h -> hitToMap(h, lang)).toList());
-            out.put("hitCount", hits.size());
+            out.put("resultCount", resultCount(msg, hits.size(), "phenotype-boolean"));
             out.put("hasHits", !hits.isEmpty());
             out.put("degraded", false);
-            out.put("engine", "phenotype-boolean");
         } else if (!query.isEmpty()) {
             SearchResult res = searchService.search(query, lang, 25);
             out.put("hits", res.hits().stream().map(h -> hitToMap(h, lang)).toList());
-            out.put("hitCount", res.hits().size());
+            out.put("resultCount", resultCount(msg, res.hits().size(), res.engine()));
             out.put("hasHits", !res.hits().isEmpty());
             out.put("degraded", res.degraded());
-            out.put("engine", res.engine());
         } else {
             HomeRecentUpdates updates = catalogService.getHomeRecentUpdates(lang, 4);
             out.put("recentTrials", updates.trials().stream().map(t -> trialToMap(t, lang)).toList());
@@ -198,6 +210,10 @@ public class MorbiRariExplorerWidgetProvider implements PageWidgetProvider {
             out.put("recentDrugs", updates.drugs().stream().map(d -> drugToMap(d, lang)).toList());
             out.put("hasRecentDrugs", !updates.drugs().isEmpty());
         }
+    }
+
+    private static String resultCount(Map<String, String> msg, int total, String engine) {
+        return msg.getOrDefault("search.count", "{total}").replace("{total}", String.valueOf(total)).replace("{motor}", engine);
     }
 
     private Map<String, Object> hitToMap(SearchHit h, String lang) {

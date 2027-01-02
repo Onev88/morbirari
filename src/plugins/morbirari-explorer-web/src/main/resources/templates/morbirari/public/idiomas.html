@@ -1,0 +1,24 @@
+<!-- Selector de idioma, igual que el de BlockTics: icono y menú, sin JavaScript. «path» es lo que va después del idioma -->
+<details th:fragment="selector(path)" class="langs" xmlns:th="http://www.thymeleaf.org">
+    <style>
+        .langs { position: relative; margin-left: auto; }
+        .langs summary { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.65rem; border-radius: 12px; cursor: pointer; list-style: none; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .langs summary::-webkit-details-marker { display: none; }
+        .langs summary:hover, .langs[open] summary { background: var(--brand-soft); color: var(--text); }
+        .langs-menu { position: absolute; right: 0; top: 100%; z-index: 1100; width: 11rem; margin-top: 0.4rem; padding: 0.4rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 28px rgba(0,0,0,0.14); box-sizing: border-box; }
+        .langs-menu a { display: flex; justify-content: space-between; align-items: center; padding: 0.45rem 0.7rem; border-radius: 10px; color: var(--text); font-size: 0.88rem; text-decoration: none; }
+        .langs-menu a:hover { background: var(--bg); }
+        .langs-menu a[aria-current] { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+        .langs-menu small { font-size: 0.65rem; text-transform: uppercase; opacity: 0.6; }
+    </style>
+    <summary th:attr="aria-label=${msg['ui.language'] + ': ' + lang}">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 010 18M12 3a15 15 0 000 18M12 3a9 9 0 110 18 9 9 0 010-18z"/></svg>
+        <span th:text="${lang}">es</span>
+    </summary>
+    <div class="langs-menu">
+        <a th:each="loc : ${localeNames}" th:href="@{'/mr/' + ${loc.key} + ${path}}" th:lang="${loc.key}"
+           th:attr="hreflang=${loc.key},aria-current=${loc.key == lang ? 'true' : null}">
+            <span th:text="${loc.value}">Español</span><small th:text="${loc.key}">es</small>
+        </a>
+    </div>
+</details>
